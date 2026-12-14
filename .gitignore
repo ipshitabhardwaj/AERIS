@@ -1,0 +1,11 @@
+.ruff_cache
+.vscode
+logs
+Logs
+__pycache__
+*.pyc
+*.log
+.venv/
+.env
+.env.*
+.pytest_cache/

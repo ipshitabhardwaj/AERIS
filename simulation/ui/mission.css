@@ -1,0 +1,302 @@
+/* Exhibition layout */
+:root { --text-secondary:#bdccdb; --text-muted:#98adc3; --accent:#52d6e7; --border:#91aec321; --bg-surface:#121e2c }
+body { font-size:13px; line-height:1.4 }
+#top-bar { overflow-x:auto; padding:0 16px }
+.brand-sub { max-width:190px }
+.ws-tab,.top-btn,.ctrl-btn,.view-mode-btn,.cam-mode-btn,.ctrl-select { font-size:12px; border-radius:6px; white-space:nowrap }
+#journey { position:fixed; inset:48px 0 auto; min-height:56px; text-align:center; padding:6px; background:#101b29; overflow:auto }
+#steps { color:var(--text-muted); font-size:12px; white-space:nowrap }
+#steps span { padding:0 7px }
+#steps .current { color:var(--accent); font-weight:700 }
+#guide { color:#dbe6ef; margin-top:4px }
+#app-body { top:104px }
+.panel { border:0; border-radius:10px; min-width:0; min-height:0 }
+.panel-hdr { padding:10px 13px; background:#ffffff03; gap:6px; flex-wrap:wrap }
+.panel-title,.intel-kv span,.cmd-sub,.field-grp label,.tel-lbl { text-transform:none; letter-spacing:normal; font-size:12px }
+.panel-title { color:#edf4fa; font-size:14px; font-weight:600 }
+.panel-body { padding:13px }
+.intro { padding:16px 16px 0; color:#d7e3ed; line-height:1.5 }
+.intro h1 { font-size:21px; margin-bottom:6px; color:white; letter-spacing:-.5px }
+.intro p { color:var(--text-secondary); margin-top:7px; font-size:12px }
+.intel-sidebar { width:clamp(330px,27vw,410px) }
+.intel-sidebar>.panel:first-child,.ops-dock>.panel:not(#fleet-panel,#timeline-panel) { flex:none }
+.intel-sidebar>.panel:last-child { min-height:160px }
+.intel-kv,.muted-note,.cmd-assess,.cmd-rec-rat,.empty-feed,.data-table,.field-grp input,.field-grp select,.factor-list li { font-size:12px; line-height:1.45 }
+.intel-kv { margin-bottom:13px }
+.intel-kv span { color:var(--accent); margin-bottom:4px }
+.field-grp,.plan-form-grid>* { min-width:0 }
+.field-grp select { width:100% }
+.ops-toolbar { flex-wrap:wrap; height:auto; padding:6px 10px; gap:5px; max-height:108px; overflow:auto }
+.ops-btn-group { flex-wrap:wrap }
+.ops-dock,.plan-col-left { overflow:auto }
+#live-stage.mode-split { grid-template-columns:minmax(0,3fr) minmax(0,2fr) }
+#live-stage { grid-template-rows:minmax(0,1fr); min-width:0 }
+#live-map-wrap,#sim-3d-wrap { min-width:0; min-height:0 }
+#live-map-wrap .stage-label { display:none }
+.stage-label { font-size:11px }
+#map-intel,#map-coord,#map-live { background:#182428!important; isolation:isolate; font-family:var(--sans) }
+#map-intel.aeris-bm-tactical,#map-coord.aeris-bm-tactical,#map-live.aeris-bm-tactical { background:#101720!important }
+.map-source,.map-fit,.place-label span { background:rgba(10,19,29,0.9); color:#e2e8f0; font-size:10.5px; border-radius:4px; padding:4px 7px; line-height:1.25; border:1px solid rgba(148,163,184,0.22) }
+.aeris-tl-stack { display:flex; flex-direction:column; align-items:flex-start; gap:5px; margin-top:4px }
+.map-fit { cursor:pointer; border-color:rgba(148,163,184,0.42); font-weight:600 }
+.map-fit:hover { border-color:var(--accent); color:#ffffff }
+.map-north { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; width:28px; padding:3px 0 2px; background:rgba(10,19,29,0.9); border:1px solid rgba(148,163,184,0.26); border-radius:4px; color:#cbd5e1; font-family:var(--mono); font-size:8.5px; font-weight:800; line-height:1 }
+.aeris-tr-stack { display:flex; flex-direction:column; align-items:flex-end; gap:4px }
+.map-basemap-bar { display:inline-flex; background:rgba(10,19,29,0.92); border:1px solid rgba(148,163,184,0.28); border-radius:5px; padding:2px; gap:2px }
+.bm-btn { background:transparent; border:none; color:#94a3b8; font-size:10px; font-weight:600; padding:3px 7px; border-radius:3px; cursor:pointer }
+.bm-btn:hover { color:#e2e8f0 }
+.bm-btn.active { background:rgba(34,184,207,0.22); color:#52d6e7 }
+.map-source { max-width:min(280px,54vw); pointer-events:none; font-size:9.5px; color:#bdccdb; text-align:right }
+.leaflet-right { max-width:74% }
+.leaflet-control-attribution { font-size:9.5px; background:rgba(10,19,29,0.82)!important; color:#94a3b8!important; border-radius:3px 0 0 0 }
+.leaflet-control-attribution a { color:#38bdf8!important }
+.leaflet-control-scale-line { background:rgba(10,19,29,0.88)!important; border-color:#94a3b8!important; color:#e2e8f0!important; text-shadow:none!important; font-family:var(--mono); font-size:9.5px!important; font-weight:600; padding:1px 5px!important }
+.map-legend-ctrl { background:rgba(10,19,29,0.92); border:1px solid rgba(148,163,184,0.28); border-radius:5px; color:#e2e8f0; font-size:10px; overflow:hidden; margin-bottom:2px!important }
+.map-legend-toggle { display:block; width:100%; background:transparent; border:none; color:#e2e8f0; font-size:10px; font-weight:700; padding:4px 9px; cursor:pointer; text-align:right }
+.map-legend-toggle:hover { color:#52d6e7 }
+.map-legend-body { padding:5px 9px 7px; border-top:1px solid rgba(148,163,184,0.18); min-width:175px }
+.leg-sec { font-family:var(--mono); font-size:8.5px; font-weight:700; text-transform:uppercase; color:#94a3b8; margin-bottom:3px; letter-spacing:0.3px }
+.leg-row { display:flex; align-items:center; gap:6px; margin:2.5px 0; font-size:10px; color:#cbd5e1; white-space:nowrap }
+.leg-row .sw { display:inline-block; width:11px; height:8px; border-radius:2px; flex-shrink:0 }
+.sw-water { background:#165b7d; border:1px solid #38bdf8 }
+.sw-road-maj { background:#dfd2a9; height:3px!important; border:1px solid #0b1118 }
+.sw-road-trail { border-top:2px dashed #94a3b8; height:0!important }
+.sw-bbox { background:rgba(6,182,212,0.14); border:1.5px solid #22d3ee }
+.sw-fire { background:rgba(220,38,38,0.45); border:1px solid #ef4444 }
+.sw-smoke { background:rgba(217,119,6,0.36); border:1px dashed #f59e0b }
+.sw-scan { background:rgba(21,128,61,0.38); border:1px solid #22c55e }
+.sw-inc { background:#dc2626; border:1.5px solid #f8fafc; border-radius:50%!important; width:9px!important; height:9px!important }
+.sw-route { border-top:2px dashed #38bdf8; height:0!important }
+.place-label { pointer-events:none; display:flex; align-items:center; justify-content:center }
+.place-label span { position:relative; white-space:nowrap; padding:1.5px 5px; font-weight:600; font-size:10px; background:rgba(10,19,29,0.82); border:1px solid rgba(148,163,184,0.22); box-shadow:0 1px 3px rgba(0,0,0,0.5) }
+.place-label-water span { background:rgba(12,48,70,0.84); border-color:rgba(56,189,248,0.35); color:#bae6fd; font-style:italic; font-weight:600 }
+.place-label-town span { font-weight:700; color:#f8fafc; border-color:rgba(226,232,240,0.35) }
+.place-label-peak span { color:#e9d5ff; border-color:rgba(167,139,250,0.35); font-size:9.5px }
+.place-label-ridge span { color:#fde68a; border-color:rgba(245,158,11,0.3) }
+.aeris-lbl-hidden { display:none!important }
+.aeris-bbox-tag-wrap { background:transparent!important; border:none!important; pointer-events:none }
+.aeris-bbox-tag { position:relative; left:5px; top:-19px; display:inline-block; white-space:nowrap; background:rgba(8,21,32,0.9); border:1px solid rgba(34,211,238,0.45); color:#67e8f9; font-family:var(--mono); font-size:8.5px; font-weight:700; padding:1px 5px; border-radius:3px }
+.decision { border-left:3px solid var(--accent); background:#0b1521; padding:8px 10px; margin-bottom:8px; font-size:12px; overflow-wrap:anywhere }
+.decision b { color:var(--accent) }
+.decision.warn,.decision.warn b { color:#ffc175; border-color:#ffc175 }
+.decision.ok,.decision.ok b { color:#75ebbe; border-color:#75ebbe }
+.decision p { margin-top:3px; color:#d5e4ef }
+.analytics-top { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); flex:none; align-items:start }
+#ws-analytics>.panel { flex:none }
+.research { font-size:12px; line-height:1.5; color:var(--text-secondary); margin:9px 0 }
+#exp-chart { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:8px }
+#exp-chart section { background:#0a1420; border-radius:8px; padding:10px; font-size:12px }
+#exp-chart header { display:flex; justify-content:space-between; font-weight:600; margin-bottom:6px }
+#exp-chart b { color:#65dec4 }
+#exp-chart .loss { color:#ffb37d }
+#exp-chart section div { display:grid; grid-template-columns:53px 1fr 68px; align-items:center; gap:6px; margin-top:5px }
+#exp-chart strong { text-align:right; font-variant-numeric:tabular-nums }
+#exp-chart i,#exp-chart em { background:#1d3040; display:block; height:8px; border-radius:3px }
+#exp-chart em { background:#9bafc4 }
+#exp-chart div:last-child em { background:var(--accent) }
+#exhibition-bar { width:96vw; max-width:1100px; justify-content:space-between; bottom:6px; z-index:1200 }
+#exhibition-caption { font-size:14px }
+body.presenting #app-body { bottom:60px }
+@media(max-width:1550px){ .brand-sub,.top-right-group .tel-item:last-of-type { display:none } }
+@media(max-width:1350px){ .top-right-group .tel-item { display:none } .ws-tab,.top-btn { font-size:11px; padding:5px } }
+@media(max-width:1100px){ .analytics-top { grid-template-columns:1fr } .ops-dock { width:210px } #right-dock { width:255px } #ws-coordination { overflow:auto } .coord-detail { min-width:340px } }
+@media(max-width:920px){ #ws-intelligence,#ws-planning,.ops-body { overflow:auto } .intel-map-card,#live-stage,.plan-col-right { min-width:390px } }
+
+#ws-operations { position:absolute }
+.ops-body { min-height:0 }
+#app-body { overflow:clip }
+#right-dock>#timeline-panel { min-height:106px }
+#commander-panel-body { max-height:clamp(145px,24vh,260px)!important }
+#fleet-list { min-height:0; overflow:auto }
+body.presenting .event-toast { display:none }
+@media(max-width:1450px) {
+  .ops-toolbar { justify-content:flex-start; gap:5px 12px }
+  .ops-toolbar button,.ops-toolbar select { padding:5px 6px; font-size:11px }
+}
+@media(max-width:1200px) {
+  #top-bar { align-items:center }
+  .top-right-group,.ws-nav { flex:none }
+}
+
+#thermal-hud { position:absolute; inset:36px 0 0; padding:4px 10px 10px }
+.thermal-meta-grid { flex-wrap:wrap; gap:4px 12px }
+#selected-drone-banner { position:absolute; top:40px; width:max-content; max-width:94%; flex-wrap:wrap }
+.place-label { pointer-events:none }
+#live-map-wrap .place-label span,#map-coord .place-label span { opacity:.84; font-size:10px }
+
+/* ─── AERIS GIS QUADCOPTER & TACTICAL SYMBOLOGY ─── */
+.aeris-uav-icon, .aeris-survivor-icon, .aeris-base-icon, .aeris-hazard-sym-icon {
+  background: transparent !important;
+  border: none !important;
+}
+.leaflet-marker-icon.aeris-uav-icon {
+  transition: transform 0.16s linear;
+}
+.aeris-uav-wrap {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aeris-uav-rotator {
+  width: 34px;
+  height: 34px;
+  transition: transform 0.22s linear;
+  transform-origin: center center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aeris-uav-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+.aeris-select-ring {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid #f8fafc;
+  box-shadow: 0 0 0 1px #0b0f14, 0 0 8px rgba(34, 184, 207, 0.55);
+  pointer-events: none;
+}
+.aeris-scan-ring {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid #22b8cf;
+  background: rgba(34, 184, 207, 0.08);
+  animation: aerisScanSweep 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes aerisScanSweep {
+  0% { transform: scale(0.72); opacity: 0.9; }
+  100% { transform: scale(1.42); opacity: 0.08; }
+}
+.uav-state-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.1;
+  border: 1px solid #0b0f14;
+  pointer-events: none;
+}
+.uav-state-badge.rtb { background: #f59e0b; color: #0b0f14; }
+.uav-state-badge.chg { background: #38bdf8; color: #0b0f14; }
+.uav-state-badge.off { background: #ef4444; color: #ffffff; }
+
+.aeris-uav-label {
+  position: absolute;
+  top: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(11, 16, 23, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 3px;
+  padding: 1px 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.25;
+  color: #e2e8f0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.aeris-uav-label .ul-id { font-weight: 800; color: #f8fafc; }
+.aeris-uav-label .ul-bat { font-weight: 700; color: #38bdf8; }
+.aeris-uav-label .ul-bat.low { color: #f59e0b; }
+.aeris-uav-label .ul-st { color: #94a3b8; font-family: var(--sans); font-size: 8.5px; }
+
+/* Zoom-level readability scaling */
+.aeris-zoom-compact .aeris-uav-rotator { width: 26px; height: 26px; }
+.aeris-zoom-compact .aeris-uav-label { font-size: 8px; top: 38px; padding: 1px 3px; }
+.aeris-zoom-compact .aeris-uav-label .ul-st { display: none; }
+.aeris-zoom-compact .aeris-hazard-sym { transform: scale(0.8); }
+.aeris-zoom-detail .aeris-uav-rotator { width: 40px; height: 40px; }
+.aeris-zoom-detail .aeris-uav-label { font-size: 9.5px; top: 45px; }
+
+/* Human-shaped Survivor Detection Pin */
+.aeris-survivor-wrap {
+  position: relative;
+  width: 34px;
+  height: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.aeris-survivor-pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #f8fafc;
+  box-shadow: 0 0 0 1.5px #0b0f14, 0 2px 5px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aeris-survivor-svg { width: 17px; height: 17px; }
+.aeris-survivor-tag {
+  margin-top: 2px;
+  background: rgba(11, 16, 23, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 3px;
+  padding: 0 4px;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+/* Emergency Base Helipad Symbol */
+.aeris-base-wrap {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.aeris-base-svg {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+.aeris-base-lbl {
+  margin-top: 1px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(34, 184, 207, 0.5);
+  color: #22b8cf;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+.aeris-hazard-sym {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(11, 16, 23, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.94;
+  pointer-events: none;
+}

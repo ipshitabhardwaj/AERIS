@@ -1,0 +1,161 @@
+{
+  "scenarios": [
+    {
+      "id": "uttarakhand_nainital_2024",
+      "name": "Uttarakhand Wildfire Crisis — Nainital Sector (April 2024)",
+      "designation": "historical_context_with_synthetic_simulation",
+      "designation_label": "Real Historical Geographical Context + Synthetic Simulation Overlay",
+      "region_name": "Nainital & Kumaon Pine Belt, Uttarakhand, India",
+      "incident_date_range": "2024-04-20 to 2024-04-28 (Peak Crisis; Feb–Jun 2024 Fire Season)",
+      "center": [29.392, 79.454],
+      "default_bbox": {
+        "south": 29.372,
+        "west": 79.420,
+        "north": 29.416,
+        "east": 79.488
+      },
+      "region_boundary": [
+        [29.345, 79.390],
+        [29.445, 79.390],
+        [29.445, 79.535],
+        [29.345, 79.535]
+      ],
+      "base_coordinates": [29.3855, 79.4610],
+      "base_name": "Nainital Helipad / Staging Apron (Simulated UAV Base)",
+      "terrain_summary": "Steep Himalayan mid-elevation ridges (1,900–2,615 m) dominated by Chir Pine (Pinus roxburghii) needle litter, surrounding Naini Lake and dense hill settlements.",
+      "verified_facts": [
+        "NASA FIRMS MODIS detected over 400 active fire anomalies across Uttarakhand during the April 20–28, 2024 peak window.",
+        "Nainital district logged over 1,715 fire incidences between February 1 and late April 2024 (FSI / IIRS reporting).",
+        "Indian Air Force Mi-17V5 helicopters conducted Bambi Bucket aerial water drops drawing from Naini Lake alongside Army, NDRF, and State Forest teams."
+      ],
+      "sources": [
+        "NASA FIRMS (MODIS / VIIRS Thermal Anomalies & Fire Reporting Context, April 2024)",
+        "Forest Survey of India (FSI) & Indian Institute of Remote Sensing (IIRS) 2024 Reporting",
+        "OpenStreetMap / Public Geographic Coordinates for Nainital Town, Naini Lake & NH-109"
+      ],
+      "retrieval_date": "2026-12-14",
+      "limitations": [
+        "Individual NASA FIRMS per-point CSV coordinates require API credentials and are not redistributed offline.",
+        "Exact fire cells, simulated survivor contacts, and UAV flight paths within the selected mission bounding box are synthetic training overlays calibrated to documented Nainital fire-prone belts.",
+        "The 3D terrain view is a schematic procedural reconstruction, not a DEM-accurate elevation model."
+      ],
+      "landmarks": [
+        {"name": "Nainital Town (Mallital)", "type": "settlement", "lat": 29.3919, "lon": 79.4542},
+        {"name": "Naini Lake", "type": "water", "lat": 29.3847, "lon": 79.4596},
+        {"name": "Naina Peak (China Peak)", "type": "ridge", "lat": 29.4080, "lon": 79.4360},
+        {"name": "Ayarpata Ridge", "type": "fire_prone_zone", "lat": 29.3830, "lon": 79.4430},
+        {"name": "Sherwani Pine Belt", "type": "fire_prone_zone", "lat": 29.3980, "lon": 79.4420},
+        {"name": "High Court / Pines Area", "type": "fire_prone_zone", "lat": 29.3870, "lon": 79.4680},
+        {"name": "Bhowali Junction", "type": "settlement", "lat": 29.3836, "lon": 79.5125},
+        {"name": "Tallital Bus Stand", "type": "settlement", "lat": 29.3792, "lon": 79.4648}
+      ],
+      "synthetic_fire_profile": [
+        {"label": "Naina Peak South Slope (Synthetic Profile)", "lat": 29.4035, "lon": 79.4405, "radius_sectors": 1},
+        {"label": "Sherwani Ridge Pine Belt (Synthetic Profile)", "lat": 29.3970, "lon": 79.4460, "radius_sectors": 1},
+        {"label": "Ayarpata Forest Edge (Synthetic Profile)", "lat": 29.3835, "lon": 79.4415, "radius_sectors": 1},
+        {"label": "Pines / East Ridge (Synthetic Profile)", "lat": 29.3895, "lon": 79.4715, "radius_sectors": 1}
+      ],
+      "roads": [
+        {
+          "id": "nh109_corridor",
+          "name": "NH-109 Haldwani–Tallital–Bhowali Corridor (Schematic)",
+          "kind": "primary_road",
+          "points": [
+            [29.3720, 79.4680],
+            [29.3792, 79.4648],
+            [29.3855, 79.4610],
+            [29.3860, 79.4850],
+            [29.3836, 79.5125]
+          ]
+        },
+        {
+          "id": "mallital_naina_trail",
+          "name": "Mallital–Sherwani–Naina Peak Forest Access Trail (Schematic)",
+          "kind": "forest_trail",
+          "points": [
+            [29.3855, 79.4610],
+            [29.3919, 79.4542],
+            [29.3980, 79.4420],
+            [29.4080, 79.4360]
+          ]
+        },
+        {
+          "id": "ayarpata_loop",
+          "name": "Ayarpata–Tallital Ridge Road (Schematic)",
+          "kind": "secondary_road",
+          "points": [
+            [29.3792, 79.4648],
+            [29.3815, 79.4520],
+            [29.3830, 79.4430],
+            [29.3919, 79.4542]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "synthetic_foothill_drill",
+      "name": "Synthetic Training Scenario — Himalayan Foothill Exercise",
+      "designation": "synthetic_training_scenario",
+      "designation_label": "Synthetic Training Scenario (No Historical Incident Claimed)",
+      "region_name": "Synthetic Foothill Training Box (Rishikesh–Devprayag Corridor)",
+      "incident_date_range": "Synthetic Exercise (Unbound Date)",
+      "center": [30.145, 78.320],
+      "default_bbox": {
+        "south": 30.125,
+        "west": 78.290,
+        "north": 30.165,
+        "east": 78.350
+      },
+      "region_boundary": [
+        [30.115, 78.275],
+        [30.175, 78.275],
+        [30.175, 78.365],
+        [30.115, 78.365]
+      ],
+      "base_coordinates": [30.132, 78.300],
+      "base_name": "Forward UAV Staging Pad (Synthetic)",
+      "terrain_summary": "Synthetic mixed-conifer foothill sector grid for controlled multi-seed autonomy and failure-recovery benchmarking.",
+      "verified_facts": [
+        "Fully synthetic training scenario created for controlled multi-agent coordination experiments."
+      ],
+      "sources": [
+        "AERIS Synthetic Benchmark Generator"
+      ],
+      "retrieval_date": "2026-12-14",
+      "limitations": [
+        "All hazards, roads, landmarks, and thermal contacts in this scenario are purely synthetic."
+      ],
+      "landmarks": [
+        {"name": "Staging Helipad Alpha", "type": "settlement", "lat": 30.132, "lon": 78.300},
+        {"name": "Ridge Watchpost North", "type": "ridge", "lat": 30.158, "lon": 78.325},
+        {"name": "Valley Hamlet East", "type": "settlement", "lat": 30.144, "lon": 78.342}
+      ],
+      "synthetic_fire_profile": [
+        {"label": "Central Ridge Exercise Fire", "lat": 30.150, "lon": 78.322, "radius_sectors": 1},
+        {"label": "East Valley Exercise Fire", "lat": 30.142, "lon": 78.338, "radius_sectors": 1}
+      ],
+      "roads": [
+        {
+          "id": "drill_main_road",
+          "name": "Exercise Access Road (Synthetic)",
+          "kind": "primary_road",
+          "points": [
+            [30.132, 78.300],
+            [30.140, 78.316],
+            [30.144, 78.342]
+          ]
+        },
+        {
+          "id": "drill_ridge_trail",
+          "name": "North Ridge Trail (Synthetic)",
+          "kind": "forest_trail",
+          "points": [
+            [30.140, 78.316],
+            [30.150, 78.322],
+            [30.158, 78.325]
+          ]
+        }
+      ]
+    }
+  ]
+}

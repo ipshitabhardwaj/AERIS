@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERIS — Disaster Intelligence &amp; Autonomous Response Platform</title>
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
+  <style>
+    :root {
+      --bg-canvas: #0b0f14;
+      --bg-surface: #111822;
+      --bg-elevated: #17202d;
+      --bg-card: #0e141d;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #22b8cf;
+      --accent-soft: rgba(34, 184, 207, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --mono: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+      --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      font-size: 12px;
+    }
+
+    /* ─── TOP NAVIGATION BAR ─── */
+    #top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 48px;
+      background: #0d131b;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      z-index: 80;
+      gap: 6px;
+    }
+
+    .leaflet-container { background: #0d141d !important; }
+
+    .brand-block { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 4px;
+      background: var(--accent-soft); border: 1px solid rgba(34, 184, 207, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-weight: 700; font-size: 12px;
+    }
+    .brand-titles { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand-name { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; }
+    .brand-sub { font-size: 9.5px; color: var(--text-secondary); }
+
+    .ws-nav {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 5px;
+    }
+    .ws-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 5px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .ws-tab:hover { color: var(--text-primary); background: rgba(255,255,255,0.03); }
+    .ws-tab.active { background: var(--accent-soft); color: var(--accent); }
+    .nav-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px; height: 16px;
+      padding: 0 4px;
+      border-radius: 8px;
+      background: var(--amber);
+      color: #0b0f14;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .top-right-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .status-pill {
+      padding: 3px 8px; border-radius: 4px;
+      font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.7px;
+      border: 1px solid var(--border);
+    }
+    .pill-waiting { background: rgba(100,116,139,0.16); color: #cbd5e1; }
+    .pill-active { background: var(--green-soft); color: var(--green); border-color: rgba(34,197,94,0.4); }
+    .pill-paused { background: var(--amber-soft); color: var(--amber); border-color: rgba(245,158,11,0.4); }
+    .pill-success { background: var(--accent-soft); color: var(--accent); border-color: rgba(34,184,207,0.45); }
+    .pill-danger { background: var(--red-soft); color: var(--red); border-color: rgba(239,68,68,0.45); }
+
+    .ai-badge {
+      padding: 3px 7px; border-radius: 4px; font-size: 10px; font-weight: 600;
+      border: 1px solid var(--border); white-space: nowrap;
+    }
+    .ai-llm { background: var(--accent-soft); color: var(--accent); border-color: rgba(34,184,207,0.4); }
+    .ai-heuristic { background: rgba(100,116,139,0.12); color: var(--text-secondary); }
+    .ai-fallback { background: var(--amber-soft); color: var(--amber); }
+
+    .tel-item { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+    .tel-lbl { font-size: 8.5px; color: var(--text-muted); text-transform: uppercase; }
+    .tel-val { font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
+
+    .conn-chip {
+      display: flex; align-items: center; gap: 4px;
+      padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg-card); font-family: var(--mono); font-size: 9.5px;
+    }
+    .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .conn-dot.ok { background: var(--green); }
+    .conn-dot.warn { background: var(--amber); }
+
+    .top-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .top-btn.active { background: var(--accent-soft); border-color: rgba(34,184,207,0.5); color: var(--accent); }
+
+    /* ─── WORKSPACE CONTAINERS ─── */
+    #app-body {
+      position: fixed;
+      top: 48px; left: 0; right: 0; bottom: 0;
+      overflow: hidden;
+    }
+    .workspace-view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+    }
+    .workspace-view.active { display: flex; }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      flex-shrink: 0;
+    }
+    .panel-title { font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-secondary); }
+    .panel-body { padding: 10px; overflow-y: auto; }
+
+    .btn-primary {
+      background: var(--accent); color: #081218; border: none;
+      padding: 8px 13px; border-radius: 4px; font-weight: 700; font-size: 11px; cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-secondary {
+      background: var(--bg-elevated); color: var(--text-primary);
+      border: 1px solid var(--border-strong); padding: 8px 12px; border-radius: 4px;
+      font-weight: 600; font-size: 11px; cursor: pointer;
+    }
+    .ctrl-select, .ctrl-btn {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary);
+      padding: 5px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    }
+    .ctrl-btn.active { background: var(--accent-soft); border-color: rgba(34,184,207,0.5); color: var(--accent); }
+    .ctrl-btn:hover { border-color: var(--border-strong); }
+
+    .empty-feed { font-size: 10.5px; color: var(--text-muted); padding: 10px; text-align: center; }
+    .muted-note { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ─── WS 1: DISASTER INTELLIGENCE ─── */
+    #ws-intelligence { padding: 10px; gap: 10px; }
+    .intel-sidebar { width: 390px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+    .intel-map-card { flex: 1; display: flex; flex-direction: column; }
+    #map-intel { flex: 1; min-height: 300px; background: #0d141d; }
+    .intel-badge {
+      display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-bottom: 10px;
+    }
+    .intel-badge.hist { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); }
+    .intel-badge.syn { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(34,184,207,0.35); }
+    .intel-kv { margin-bottom: 9px; font-size: 11px; }
+    .intel-kv span { display: block; font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
+    .intel-kv b { color: var(--text-primary); }
+    .intel-kv p { color: var(--text-secondary); line-height: 1.4; }
+    .intel-kv ul { padding-left: 16px; color: var(--text-secondary); line-height: 1.4; }
+    .intel-kv.warn-box { background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.25); padding: 8px; border-radius: 4px; }
+
+    /* ─── WS 2: MISSION PLANNING ─── */
+    #ws-planning { padding: 12px; gap: 12px; overflow-y: auto; }
+    .plan-col-left { width: 430px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+    .plan-col-right { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .plan-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-grp { display: flex; flex-direction: column; gap: 4px; }
+    .field-grp label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.4px; }
+    .field-grp input, .field-grp select {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary);
+      padding: 6px 8px; border-radius: 4px; font-size: 11px;
+    }
+    .est-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .est-grid > div { background: var(--bg-card); border: 1px solid var(--border); padding: 8px; border-radius: 4px; }
+    .est-grid span { display: block; font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; }
+    .est-grid b { font-family: var(--mono); font-size: 12.5px; color: var(--text-primary); }
+    .est-sub { font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin: 8px 0 4px; }
+    .rec-box { background: rgba(34,184,207,0.07); border: 1px solid rgba(34,184,207,0.3); padding: 10px; border-radius: 5px; }
+    .rec-title { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+
+    /* ─── WS 3: LIVE MISSION CONTROL ─── */
+    #ws-operations { position: relative; flex-direction: column; }
+    .ops-toolbar {
+      height: 38px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .ops-btn-group { display: flex; align-items: center; gap: 4px; }
+    .cam-mode-btn, .view-mode-btn {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-secondary);
+      padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer;
+    }
+    .cam-mode-btn.active, .view-mode-btn.active {
+      background: var(--accent-soft); border-color: rgba(34,184,207,0.5); color: var(--accent);
+    }
+
+    .ops-body { position: relative; flex: 1; display: flex; overflow: hidden; }
+    .ops-dock {
+      width: 268px;
+      flex-shrink: 0;
+      background: var(--bg-canvas);
+      border-right: 1px solid var(--border);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+      z-index: 20;
+    }
+    #right-dock {
+      width: 332px;
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    .ops-dock.collapsed { display: none; }
+
+    #live-stage {
+      flex: 1;
+      display: grid;
+      position: relative;
+      overflow: hidden;
+      background: #090d13;
+    }
+    #live-stage.mode-split { grid-template-columns: 1fr 1fr; }
+    #live-stage.mode-map { grid-template-columns: 1fr; }
+    #live-stage.mode-map #sim-3d-wrap { display: none; }
+    #live-stage.mode-sim3d { grid-template-columns: 1fr; }
+    #live-stage.mode-sim3d #live-map-wrap { display: none; }
+
+    #live-map-wrap, #sim-3d-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    #live-map-wrap { border-right: 1px solid var(--border); }
+    #map-live, #sim-3d-host { width: 100%; height: 100%; }
+    .stage-label {
+      position: absolute; top: 8px; left: 8px; z-index: 410;
+      background: rgba(11, 15, 20, 0.86); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 4px; font-size: 9.5px; color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    /* Fleet Cards */
+    #fleet-panel { flex: 1; min-height: 150px; }
+    #fleet-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    .drone-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; cursor: pointer;
+    }
+    .drone-card:hover { border-color: var(--border-strong); }
+    .drone-card.focused { border-color: var(--accent); background: rgba(34,184,207,0.08); }
+    .drone-card.offline { opacity: 0.7; border-color: rgba(239,68,68,0.28); }
+    .dc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .dc-id-wrap { display: flex; align-items: center; gap: 5px; }
+    .dc-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dc-id { font-family: var(--mono); font-weight: 700; font-size: 11px; }
+    .rtb-pill { font-family: var(--mono); font-size: 8.5px; font-weight: 700; padding: 1px 4px; border-radius: 2px; background: var(--amber-soft); color: var(--amber); }
+    .dc-status { font-size: 8.5px; font-weight: 700; padding: 2px 5px; border-radius: 3px; text-transform: uppercase; }
+    .status-ready { background: rgba(148,163,184,0.14); color: #cbd5e1; }
+    .status-searching { background: var(--accent-soft); color: var(--accent); }
+    .status-scanning { background: var(--green-soft); color: var(--green); }
+    .status-investigating, .status-returning { background: var(--amber-soft); color: var(--amber); }
+    .status-charging { background: rgba(56,189,248,0.16); color: #38bdf8; }
+    .status-offline { background: var(--red-soft); color: var(--red); }
+
+    .dc-bat-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .dc-bat-bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(148,163,184,0.15); overflow: hidden; }
+    .dc-bat-fill { height: 100%; }
+    .bat-ok { background: var(--green); }
+    .bat-mid { background: var(--accent); }
+    .bat-low { background: var(--amber); }
+    .bat-off { background: var(--red); }
+    .dc-bat-num { font-family: var(--mono); font-size: 10px; font-weight: 700; min-width: 30px; text-align: right; }
+    .dc-meta { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-secondary); margin-bottom: 2px; }
+    .dc-meta b { color: var(--text-primary); font-family: var(--mono); }
+    .dc-task { font-size: 9.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dc-actions { display: flex; gap: 4px; margin-top: 5px; }
+    .dc-btn { flex: 1; background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 3px 4px; border-radius: 3px; font-size: 9px; font-weight: 700; cursor: pointer; }
+    .dc-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .dc-btn.warn:hover { color: var(--amber); border-color: rgba(245,158,11,0.5); background: var(--amber-soft); }
+    .dc-btn.danger:hover { color: var(--red); border-color: rgba(239,68,68,0.5); background: var(--red-soft); }
+
+    /* Commander & Metrics & Timeline */
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .metric-cell { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; }
+    .metric-lbl { font-size: 8.5px; color: var(--text-muted); text-transform: uppercase; }
+    .metric-val { font-family: var(--mono); font-size: 10px; font-weight: 700; }
+    .metric-cell.accent .metric-val { color: var(--accent); }
+    .metric-cell.good .metric-val { color: var(--green); }
+    .metric-cell.warn .metric-val { color: var(--amber); }
+
+    .cmd-assess { font-size: 10.5px; color: var(--text-primary); line-height: 1.35; margin-bottom: 6px; }
+    .cmd-sub { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin: 6px 0 3px; }
+    .factor-list { padding-left: 15px; font-size: 10px; color: var(--text-secondary); line-height: 1.35; }
+    .cmd-recs { display: flex; flex-direction: column; gap: 5px; }
+    .cmd-rec-card { background: var(--bg-card); border: 1px solid var(--border); border-left: 2px solid var(--accent); padding: 5px 7px; border-radius: 4px; }
+    .cmd-rec-hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10px; margin-bottom: 2px; }
+    .cmd-rec-rat { font-size: 9.5px; color: var(--text-secondary); }
+    .cmd-rec-ev { font-family: var(--mono); font-size: 8.5px; color: var(--text-muted); margin-top: 2px; }
+    .cmd-rec-actions { display: flex; gap: 4px; }
+    .cmd-rec-status { font-family: var(--mono); font-size: 8.5px; font-weight: 700; text-transform: uppercase; color: var(--accent); }
+
+    #timeline-panel { flex: 1; min-height: 140px; }
+    .log-tabs { display: flex; gap: 4px; }
+    .log-tab-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: 700; cursor: pointer; }
+    .log-tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(34,184,207,0.45); }
+    #activity-feed { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .feed-item { background: var(--bg-card); border: 1px solid var(--border); border-left: 2px solid var(--accent); border-radius: 3px; padding: 4px 6px; font-size: 9.5px; }
+    .feed-item.sev-success { border-left-color: var(--green); }
+    .feed-item.sev-warning { border-left-color: var(--amber); }
+    .feed-item.sev-critical { border-left-color: var(--red); }
+    .feed-meta { display: flex; gap: 5px; margin-bottom: 2px; align-items: center; }
+    .feed-time { font-family: var(--mono); font-size: 8.5px; color: var(--text-muted); }
+    .feed-cat, .feed-tag { font-family: var(--mono); font-size: 8px; padding: 1px 4px; border-radius: 2px; background: rgba(148,163,184,0.14); color: var(--text-secondary); }
+    .feed-drone { font-family: var(--mono); font-size: 8.5px; font-weight: 700; }
+    .feed-tool { font-family: var(--mono); font-size: 8.5px; color: var(--text-secondary); }
+
+    /* ─── WS 4: RESPONSE COORDINATION ─── */
+    #ws-coordination { padding: 10px; gap: 10px; }
+    .coord-queue { width: 290px; flex-shrink: 0; }
+    .coord-detail { flex: 1; min-width: 340px; }
+    .coord-map-panel { width: 380px; flex-shrink: 0; }
+    #map-coord { flex: 1; min-height: 260px; background: #0d141d; }
+    .inc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px; padding: 7px 8px; margin-bottom: 6px; cursor: pointer; }
+    .inc-card.selected { border-color: var(--accent); background: rgba(34,184,207,0.08); }
+    .inc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+    .inc-id { font-family: var(--mono); font-weight: 700; font-size: 11px; }
+    .inc-prio { font-family: var(--mono); font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+    .prio-critical { background: var(--red-soft); color: var(--red); }
+    .prio-high { background: var(--amber-soft); color: var(--amber); }
+    .prio-medium { background: var(--accent-soft); color: var(--accent); }
+    .prio-low { background: rgba(148,163,184,0.14); color: var(--text-secondary); }
+    .inc-sub { font-size: 10px; color: var(--text-secondary); margin-bottom: 4px; }
+    .inc-wf { display: flex; justify-content: space-between; font-size: 9.5px; }
+    .wf-pill.ack { color: var(--green); font-weight: 700; }
+    .wf-pill.unack { color: var(--amber); font-weight: 700; }
+    .wf-status { color: var(--text-muted); text-transform: capitalize; }
+    .coord-notice { background: var(--amber-soft); border: 1px solid rgba(245,158,11,0.35); color: var(--amber); padding: 6px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-bottom: 10px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .detail-grid > div { background: var(--bg-card); border: 1px solid var(--border); padding: 6px 8px; border-radius: 4px; }
+    .detail-grid span { display: block; font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+    .detail-grid b { font-family: var(--mono); font-size: 11px; }
+    .detail-section { margin-bottom: 10px; }
+    .sec-lbl { font-size: 9.5px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 4px; }
+    .wf-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+    .route-box { margin-top: 8px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3); padding: 7px 9px; border-radius: 4px; font-size: 10.5px; }
+    .notes-list { max-height: 110px; overflow-y: auto; margin-bottom: 6px; }
+    .note-item { background: var(--bg-card); border: 1px solid var(--border); padding: 5px 7px; border-radius: 4px; margin-bottom: 4px; font-size: 10px; }
+    .note-item span { font-family: var(--mono); font-size: 8.5px; color: var(--text-muted); }
+    .note-compose { display: flex; gap: 6px; }
+    .note-compose input { flex: 1; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); padding: 5px 8px; border-radius: 4px; font-size: 10.5px; }
+
+    /* ─── WS 5: MISSION ANALYTICS ─── */
+    #ws-analytics { padding: 10px; gap: 10px; overflow-y: auto; flex-direction: column; }
+    .analytics-top { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+    .exp-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
+    .exp-field { display: flex; flex-direction: column; gap: 2px; }
+    .exp-field label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+    .exp-field input { width: 72px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); padding: 4px 6px; border-radius: 4px; font-family: var(--mono); font-size: 11px; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+    .data-table th, .data-table td { border: 1px solid var(--border); padding: 4px 7px; text-align: left; }
+    .data-table th { background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 9.5px; text-transform: uppercase; }
+    .replay-wrap { display: grid; grid-template-columns: 230px 1fr; gap: 10px; align-items: start; }
+    .replay-evt { font-size: 10px; padding: 3px 0; border-bottom: 1px solid rgba(148,163,184,0.08); }
+
+    /* ─── OVERLAYS: LABELS, THERMAL HUD, EXHIBITION BAR, TOAST, MODAL ─── */
+    #drone-labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 25; }
+    .drone-tag-3d {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(13,18,25,0.88); border: 1px solid var(--accent); border-radius: 4px;
+      padding: 2px 6px; display: flex; gap: 5px; align-items: center; font-size: 9.5px;
+      white-space: nowrap; pointer-events: auto; cursor: pointer;
+    }
+    .dt-id { font-family: var(--mono); font-weight: 700; }
+    .dt-st { color: var(--text-secondary); font-size: 9px; }
+    .dt-bat { font-family: var(--mono); color: var(--accent); font-weight: 700; }
+
+    #thermal-hud {
+      position: fixed; inset: 86px 0 0 0; pointer-events: none;
+      display: none; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 12px 20px 24px; z-index: 35;
+    }
+    .thermal-banner {
+      background: rgba(11,17,26,0.92); border: 1px solid rgba(245,158,11,0.65); color: var(--amber);
+      padding: 5px 14px; border-radius: 4px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    }
+    .thermal-meta-grid {
+      display: flex; gap: 14px; background: rgba(11,17,26,0.88); border: 1px solid var(--border);
+      padding: 4px 12px; border-radius: 4px; font-family: var(--mono); font-size: 9.5px; color: var(--text-secondary);
+    }
+    .thermal-meta-grid b { color: var(--text-primary); }
+    .thermal-reticle { width: 96px; height: 96px; border: 1px solid rgba(34,184,207,0.55); border-radius: 50%; position: relative; }
+    .thermal-reticle::before, .thermal-reticle::after { content: ''; position: absolute; background: rgba(34,184,207,0.55); }
+    .thermal-reticle::before { left: 50%; top: -8px; bottom: -8px; width: 1px; }
+    .thermal-reticle::after { top: 50%; left: -8px; right: -8px; height: 1px; }
+
+    #selected-drone-banner {
+      position: fixed; top: 92px; left: 50%; transform: translateX(-50%);
+      background: var(--bg-surface); border: 1px solid rgba(34,184,207,0.4); border-radius: 4px;
+      padding: 4px 12px; display: none; gap: 10px; align-items: center; z-index: 38; pointer-events: none;
+    }
+    .sd-name { font-family: var(--mono); font-weight: 700; font-size: 11px; color: var(--accent); }
+    .sd-meta { font-size: 10.5px; color: var(--text-secondary); }
+
+    #exhibition-bar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(13,18,25,0.95); border: 1px solid rgba(34,184,207,0.55); border-radius: 6px;
+      padding: 7px 14px; display: none; align-items: center; gap: 12px; z-index: 90; max-width: 92vw;
+    }
+    .ex-pill { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+    #exhibition-caption { font-size: 11px; color: var(--text-primary); }
+
+    .event-toast {
+      position: fixed; bottom: 14px; right: 16px;
+      background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 5px;
+      padding: 7px 12px; font-size: 11px; font-weight: 600; z-index: 95; opacity: 0;
+      pointer-events: none; transition: opacity 0.2s; max-width: 420px;
+    }
+    .event-toast.show { opacity: 1; }
+    .event-toast.tone-success { border-color: rgba(34,197,94,0.55); color: var(--green); }
+    .event-toast.tone-warn { border-color: rgba(245,158,11,0.55); color: var(--amber); }
+    .event-toast.tone-danger { border-color: rgba(239,68,68,0.6); color: var(--red); }
+
+    #completion-modal {
+      position: fixed; inset: 48px 0 0 0; display: none; align-items: center; justify-content: center;
+      background: rgba(8,12,17,0.64); z-index: 85;
+    }
+    .modal-card { width: 400px; max-width: 92vw; background: #121821; border: 1px solid var(--border-strong); border-radius: 6px; padding: 18px; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .summary-item { background: var(--bg-card); border: 1px solid var(--border); padding: 8px; border-radius: 4px; }
+    .summary-item span { display: block; font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+    .summary-item b { font-family: var(--mono); font-size: 13px; }
+
+    #settings-drawer {
+      position: fixed; top: 54px; right: 12px; width: 295px; background: #121821;
+      border: 1px solid var(--border-strong); border-radius: 6px; padding: 12px; z-index: 96; display: none;
+    }
+    #settings-drawer.open { display: block; }
+    .set-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .set-row label { font-size: 10.5px; color: var(--text-secondary); }
+    .set-row input, .set-row select { width: 125px; background: var(--bg-canvas); border: 1px solid var(--border); color: var(--text-primary); padding: 4px 6px; border-radius: 4px; font-family: var(--mono); font-size: 10.5px; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 3px; }
+
+    @media (max-width: 1580px) {
+      .brand-sub { display: none; }
+      .ws-tab { padding: 5px 7px; font-size: 10.5px; }
+    }
+    @media (max-width: 1380px) {
+      .ops-dock { width: 236px; }
+      #right-dock { width: 298px; }
+      .intel-sidebar { width: 330px; }
+      .coord-queue { width: 245px; }
+      .coord-map-panel { width: 315px; }
+    }
+  </style>
+  <link rel="stylesheet" href="./mission.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header id="top-bar">
+    <div class="brand-block">
+      <div class="brand-mark">AE</div>
+      <div class="brand-titles">
+        <span class="brand-name">AERIS</span>
+        <span class="brand-sub">Disaster Intelligence &amp; Autonomous Response Platform</span>
+      </div>
+    </div>
+
+    <nav class="ws-nav" aria-label="Workspaces">
+      <button class="ws-tab active" data-ws="intelligence">1. Intelligence</button>
+      <button class="ws-tab" data-ws="planning">2. Planning</button>
+      <button class="ws-tab" data-ws="operations">3. Live Ops</button>
+      <button class="ws-tab" data-ws="coordination">4. Coordination <span id="nav-incident-badge" class="nav-badge">0</span></button>
+      <button class="ws-tab" data-ws="analytics">5. Analytics</button>
+    </nav>
+
+    <div class="top-right-group">
+      <span id="mission-status-pill" class="status-pill pill-waiting">STANDBY</span>
+      <span id="ai-provider-badge" class="ai-badge ai-heuristic">Heuristic</span>
+      <div class="conn-chip"><span id="conn-dot" class="conn-dot"></span><span id="conn-txt">SYNC</span></div>
+      <div class="tel-item"><span class="tel-lbl">Mission</span><span class="tel-val" id="mission-timer-display">T+00:00</span></div>
+      <div class="tel-item"><span class="tel-lbl">Wind</span><span class="tel-val" id="wind-display">32 km/h NE</span></div>
+      <div class="tel-item"><span class="tel-lbl">Local</span><span class="tel-val" id="clock-display">--:--:--</span></div>
+      <button id="btn-exhibition" class="top-btn" title="Automated Exhibition Mode [E]">Exhibition</button>
+      <button id="btn-fullscreen" class="top-btn" title="Fullscreen [F]">Fullscreen</button>
+      <button id="btn-settings" class="top-btn">Settings</button>
+    </div>
+  </header>
+
+  <div id="journey">
+    <div id="steps"><span class="current">Disaster assessment</span> → <span>Mission planning</span> → <span>Autonomous search</span> → <span>Survivor detection</span> → <span>Response coordination</span> → <span>Performance evaluation</span></div>
+    <div id="guide"></div>
+  </div>
+  <main id="app-body">
+    <!-- 1. DISASTER INTELLIGENCE -->
+    <section id="ws-intelligence" class="workspace-view active">
+      <aside class="intel-sidebar">
+        <div class="panel">
+          <div class="intro"><h1>Wildfire reconnaissance</h1>
+          When fire blocks access, drones can divide the search and flag thermal contacts for rescue teams. AERIS shows how the fleet covers gaps when an aircraft fails.
+          <p>The Nainital case uses the April 2024 wildfire as context. Fire zones, flights and survivor detections are simulated. The training drill is synthetic.</p></div>
+          <div class="panel-body">
+            <div class="field-grp" style="margin-bottom:8px;">
+              <label for="sel-intel-scenario">Geographical Case Study / Training Drill</label>
+              <select id="sel-intel-scenario"></select>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; margin-bottom:8px;">
+              <label style="display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--text-secondary); cursor:pointer;">
+                <input id="chk-online-basemap" type="checkbox" /> Use online OpenStreetMap
+              </label>
+              <button id="btn-intel-reset-box" class="ctrl-btn">Reset Box</button>
+            </div>
+            <button id="btn-intel-proceed" class="btn-primary" style="width:100%;">Plan this search →</button>
+          </div>
+        </div>
+        <div class="panel" style="flex:1;">
+          <div class="panel-hdr"><span class="panel-title">Case Study Context &amp; Provenance</span></div>
+          <div id="intel-details" class="panel-body">Loading geospatial metadata...</div>
+        </div>
+      </aside>
+      <div class="panel intel-map-card">
+        <div class="panel-hdr">
+          <span class="panel-title">Search area</span>
+          <span style="font-size:10px; color:var(--text-muted);">Cyan box · SRTM/OSM real geography · dashed circles mark simulated fire risk</span>
+        </div>
+        <div id="map-intel"></div>
+      </div>
+    </section>
+
+    <!-- 2. MISSION PLANNING -->
+    <section id="ws-planning" class="workspace-view">
+      <div class="plan-col-left">
+        <div class="panel">
+          <div class="panel-hdr"><span class="panel-title">Pre-Deployment Mission Configuration</span></div>
+          <div class="panel-body">
+            <div class="muted-note" id="plan-region-summary" style="margin-bottom:10px; color:var(--accent);"></div>
+            <div class="plan-form-grid">
+              <div class="field-grp">
+                <label for="plan-drones">Fleet Size (UAVs)</label>
+                <input id="plan-drones" type="number" min="1" max="8" value="5" />
+              </div>
+              <div class="field-grp">
+                <label for="plan-survivors">Simulated Survivors</label>
+                <input id="plan-survivors" type="number" min="2" max="15" value="6" />
+              </div>
+              <div class="field-grp">
+                <label for="plan-battery">Initial Battery (%)</label>
+                <input id="plan-battery" type="number" min="35" max="100" value="100" />
+              </div>
+              <div class="field-grp">
+                <label for="plan-timelimit">Time Limit (s, 0=none)</label>
+                <input id="plan-timelimit" type="number" min="0" max="600" value="0" />
+              </div>
+              <div class="field-grp">
+                <label for="plan-wind-speed">Wind Speed (km/h)</label>
+                <input id="plan-wind-speed" type="number" min="5" max="75" value="32" />
+              </div>
+              <div class="field-grp">
+                <label for="plan-wind-angle">Wind Bearing (deg)</label>
+                <input id="plan-wind-angle" type="number" min="0" max="359" value="45" />
+              </div>
+              <div class="field-grp">
+                <label for="plan-strategy">Coordination Strategy</label>
+                <select id="plan-strategy">
+                  <option value="adaptive">Adaptive Autonomous Swarm</option>
+                  <option value="fixed">Fixed Sector Allocation (Baseline)</option>
+                </select>
+              </div>
+              <div class="field-grp">
+                <label for="plan-goal">Mission Objective</label>
+                <select id="plan-goal">
+                  <option value="scanAll">Maximize Search Coverage (100%)</option>
+                  <option value="findAll">Locate All Potential Survivors</option>
+                  <option value="riskPriority">Prioritize High-Risk Areas</option>
+                  <option value="timeBudget">Time-Bounded Search</option>
+                </select>
+              </div>
+              <div class="field-grp">
+                <label for="plan-hazard">Hazard Intensity</label>
+                <select id="plan-hazard">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <div class="field-grp">
+                <label for="plan-seed">Deterministic Seed (opt)</label>
+                <input id="plan-seed" type="number" placeholder="e.g. 2024" />
+              </div>
+              <div class="field-grp" style="grid-column: span 2;">
+                <label>AI Planning Provider</label>
+                <select class="ai-provider-select">
+                  <option value="auto">Auto (Gemini / Ollama phi4-mini / Heuristic)</option>
+                  <option value="ollama">Ollama Local (phi4-mini:latest)</option>
+                  <option value="gemini">Gemini Cloud</option>
+                  <option value="heuristic">Deterministic Heuristic Only</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button id="btn-plan-preplan" class="btn-secondary">Recalculate Feasibility</button>
+              <button id="btn-plan-launch" class="btn-primary" style="flex:1;">Launch Mission</button>
+              <button id="btn-plan-exhibition" class="btn-secondary">Exhibition</button>
+            </div>
+            <div id="gemini-status-note" class="muted-note" style="margin-top:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-col-right">
+        <div class="panel">
+          <div class="panel-hdr"><span class="panel-title">Deterministic Pre-Deployment Feasibility &amp; Estimates</span></div>
+          <div id="plan-estimates-box" class="panel-body">Calculating estimates...</div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr"><span class="panel-title">AI Mission Commander — Initial Deployment Plan</span></div>
+          <div class="panel-body">
+            <div id="plan-commander-rec" class="rec-box">Generating recommendation...</div>
+            <div class="muted-note" style="margin-top:8px;">Research &amp; planning prototype only. Terrain and survivor placements inside the mission box are synthetic simulation overlays; distances (<code>u</code> on the 200×200 grid) and durations reflect accelerated simulation time, not physical aircraft endurance.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LIVE MISSION CONTROL -->
+    <section id="ws-operations" class="workspace-view">
+      <div class="ops-toolbar">
+        <div class="ops-btn-group">
+          <button id="toggle-left-dock" class="ctrl-btn">⇄ Fleet</button>
+          <span style="font-size:10px; color:var(--text-muted); margin:0 4px;">View:</span>
+          <button class="view-mode-btn" data-view="split">Split (GIS + 3D)</button>
+          <button class="view-mode-btn active" data-view="map">GIS Map</button>
+          <button class="view-mode-btn" data-view="sim3d">3D Digital Twin</button>
+        </div>
+
+        <div class="ops-btn-group">
+          <span style="font-size:10px; color:var(--text-muted); margin-right:2px;">Camera:</span>
+          <button class="cam-mode-btn active" data-cam="overview">Overview [0]</button>
+          <button class="cam-mode-btn" data-cam="tactical">Top-Down [T]</button>
+          <button class="cam-mode-btn" data-cam="follow">Follow [1-5]</button>
+          <button class="cam-mode-btn" data-cam="drone_cam">Drone Cam [C]</button>
+          <button class="cam-mode-btn" data-cam="thermal">Thermal IR [V]</button>
+        </div>
+
+        <div class="ops-btn-group">
+          <select id="select-lighting" class="ctrl-select">
+            <option value="day">Daylight</option>
+            <option value="dusk">Dusk</option>
+            <option value="night">Night</option>
+          </select>
+          <select id="select-quality" class="ctrl-select">
+            <option value="low">Low GPU</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">High</option>
+          </select>
+          <select id="select-speed" class="ctrl-select">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="2">2.0x</option>
+            <option value="3">3.0x</option>
+          </select>
+          <button id="btn-coverage-overlay" class="ctrl-btn active">Grid</button>
+          <button id="btn-pause" class="ctrl-btn">⏸ Pause</button>
+          <button id="toggle-right-dock" class="ctrl-btn">⇄ Ops</button>
+        </div>
+      </div>
+
+      <div class="ops-body">
+        <aside id="left-dock" class="ops-dock">
+          <section id="fleet-panel" class="panel">
+            <div class="panel-hdr"><span class="panel-title">Fleet Management</span><span style="font-size:9px;color:var(--text-muted);">Click to focus</span></div>
+            <div id="fleet-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-hdr"><span class="panel-title">Scenario Injections</span></div>
+            <div class="panel-body" style="display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:7px;">
+              <button id="scn-fire" class="ctrl-btn" style="color:var(--red);">+ Fire Hazard</button>
+              <button id="scn-wind" class="ctrl-btn" style="color:var(--amber);">+ Wind Gust</button>
+              <button id="scn-lowbat" class="ctrl-btn" style="color:var(--amber);">Low Battery</button>
+              <button id="scn-fail" class="ctrl-btn" style="color:var(--red);">Sim Failure</button>
+              <button id="btn-reset" class="ctrl-btn" style="grid-column:span 2;">Reset Mission</button>
+            </div>
+          </section>
+        </aside>
+
+        <div id="live-stage" class="mode-map">
+          <div id="live-map-wrap">
+            <div class="stage-label">Simulated search</div>
+            <div id="map-live"></div>
+          </div>
+          <div id="sim-3d-wrap">
+            <div class="stage-label">3D simulation · schematic terrain</div>
+            <div id="sim-3d-host"></div>
+  <div id="selected-drone-banner"><span class="sd-name">D-01</span><span class="sd-meta">BAT 100%</span></div>
+
+  <div id="thermal-hud">
+    <div class="thermal-banner">Simulated thermal sensor</div>
+    <div class="thermal-reticle"></div>
+    <div class="thermal-meta-grid">
+      <span>CAM: <b id="th-drone-id">D-01</b></span>
+      <span>RANGE/FOV: <b id="th-range">26u / 72°</b></span>
+      <span>CONTACTS: <b id="th-contacts">0</b></span>
+      <span>SCAN: <b id="th-scan-st">STANDBY</b></span>
+      <span>LAST DET: <b id="th-last-ts">None</b></span>
+    </div>
+  </div>
+
+
+          </div>
+        </div>
+
+        <aside id="right-dock" class="ops-dock">
+          <section class="panel">
+            <div class="panel-hdr"><span class="panel-title">AI Mission Commander</span></div>
+            <div id="commander-panel-body" class="panel-body" style="max-height:215px;"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-hdr"><span class="panel-title">Live Mission Metrics</span></div>
+            <div class="panel-body" style="padding:7px;">
+              <div id="metrics-grid" class="metrics-grid"></div>
+            </div>
+          </section>
+          <section id="timeline-panel" class="panel">
+            <div class="panel-hdr">
+              <span class="panel-title">Activity Timeline</span>
+              <div class="log-tabs">
+                <button class="log-tab-btn active" data-tab="timeline">Timeline</button>
+                <button class="log-tab-btn" data-tab="technical">MCP / AI</button>
+              </div>
+            </div>
+            <div id="activity-feed"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. RESPONSE COORDINATION -->
+    <section id="ws-coordination" class="workspace-view">
+      <div class="panel coord-queue">
+        <div class="panel-hdr"><span class="panel-title">Confirmed Thermal Detections</span></div>
+        <div id="coord-incident-list" class="panel-body" style="flex:1;"></div>
+      </div>
+
+      <div class="panel coord-detail">
+        <div class="panel-hdr">
+          <span class="panel-title">Incident Workflow &amp; Ground Access Inspection</span>
+          <div style="display:flex; gap:4px;">
+            <button class="ctrl-btn" data-export="json">JSON</button>
+            <button class="ctrl-btn" data-export="csv">CSV</button>
+            <button class="ctrl-btn" data-export="html">Report</button>
+          </div>
+        </div>
+        <div id="coord-detail-body" class="panel-body" style="flex:1;"></div>
+      </div>
+
+      <div class="panel coord-map-panel">
+        <div class="panel-hdr"><span class="panel-title">Incident &amp; Schematic Ground Corridor Map</span></div>
+        <div id="map-coord"></div>
+      </div>
+    </section>
+
+    <!-- 5. MISSION ANALYTICS -->
+    <section id="ws-analytics" class="workspace-view">
+      <div class="analytics-top">
+        <div class="panel">
+          <div class="panel-hdr"><span class="panel-title">Fixed vs adaptive search</span></div>
+          <div class="panel-body">
+            <div class="exp-controls">
+              <div class="exp-field"><label>Trials</label><input id="exp-trials" type="number" min="1" max="20" value="3" /></div>
+              <div class="exp-field"><label>Base Seed</label><input id="exp-seed" type="number" value="2024" /></div>
+              <div class="exp-field"><label>UAVs</label><input id="exp-drones" type="number" min="2" max="8" value="5" /></div>
+              <div class="exp-field"><label>Fail @ (s)</label><input id="exp-fail-sec" type="number" min="0" max="200" value="35" /></div>
+              <button id="btn-run-experiment" class="btn-primary">Run Paired Experiment</button>
+            </div>
+            <div id="exp-status-text" class="muted-note" style="margin-bottom:8px; color:var(--accent);"></div>
+            <p class="research">Fixed allocation keeps each aircraft’s sectors reserved. Adaptive coordination can give unfinished work to another aircraft. Both use deterministic rules and the same seeds. These trials do not test LLM planning.</p>
+            <div id="exp-chart"></div>
+            <p class="research">Gains are relative to fixed allocation. Lower time and energy are better. Energy sums battery percentage points (pp) consumed across the fleet per trial (including recharge cycles) and can exceed 100. Simulation units (<code>u</code>) and accelerated durations do not represent real-world physical flight range. Detection times exclude trials with no contact.</p>
+            <div id="exp-aggregate-table"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <span class="panel-title">Per-Trial Results &amp; Exportable Mission Reports</span>
+            <div style="display:flex; gap:4px;">
+              <button class="ctrl-btn" data-export="json">Export JSON</button>
+              <button class="ctrl-btn" data-export="csv">Export CSV</button>
+              <button class="ctrl-btn" data-export="html">Printable Report</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="exp-trials-table" style="margin-bottom:10px; max-height:220px; overflow-y:auto;"></div>
+            <div class="est-sub">Experimental Scope &amp; Limitations</div>
+            <ul id="exp-limitations" class="factor-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1; min-height:230px;">
+        <div class="panel-hdr">
+          <span class="panel-title">Recorded Mission Replay &amp; Searchable Timeline</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input id="inp-replay-search" type="text" placeholder="Filter timeline events..." style="background:var(--bg-card); border:1px solid var(--border); color:var(--text-primary); padding:3px 7px; border-radius:4px; font-size:10.5px;" />
+            <button id="btn-refresh-replay" class="ctrl-btn">Refresh Replay</button>
+          </div>
+        </div>
+        <div class="panel-body replay-wrap">
+          <div>
+            <canvas id="replay-canvas" width="210" height="210" style="border:1px solid var(--border); border-radius:4px;"></canvas>
+            <input id="replay-slider" type="range" min="0" max="0" value="0" style="width:210px; margin-top:6px; accent-color:var(--accent);" />
+            <div id="replay-frame-info" class="muted-note"></div>
+          </div>
+          <div id="replay-events-list" style="max-height:220px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING OVERLAYS -->
+  <div id="drone-labels-layer"></div>
+  <div id="exhibition-bar">
+    <span class="ex-pill">EXHIBITION MODE</span>
+    <span id="exhibition-caption">Preparing automated demonstration...</span>
+    <button id="btn-exit-exhibition" class="ctrl-btn">Exit [E]</button>
+  </div>
+
+  <div id="event-toast" class="event-toast"></div>
+
+  <div id="completion-modal">
+    <div class="modal-card">
+      <h2 id="modal-title" style="font-size:15px;">Mission Complete</h2>
+      <p class="muted-note" style="margin-bottom:8px;">Research &amp; training simulation summary (physical evacuation not modelled).</p>
+      <div class="summary-grid">
+        <div class="summary-item"><span>Duration</span><b id="modal-time">00:00</b></div>
+        <div class="summary-item"><span>Thermal Coverage</span><b id="modal-coverage">100%</b></div>
+        <div class="summary-item"><span>Simulated Detections</span><b id="modal-survivors">0/0</b></div>
+        <div class="summary-item"><span>Fleet Distance</span><b id="modal-distance">0 u</b></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="btn-modal-restart" class="btn-primary" style="flex:1;">New Mission</button>
+        <button id="btn-modal-analytics" class="btn-secondary">Analytics &amp; Reports</button>
+        <button id="btn-modal-close" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h3 style="font-size:11px; color:var(--accent); text-transform:uppercase;">System Configuration</h3>
+      <button id="btn-settings-close" class="ctrl-btn">✕</button>
+    </div>
+    <div class="set-row">
+      <label>AI Provider</label>
+      <select class="ai-provider-select">
+        <option value="auto">Auto</option>
+        <option value="ollama">Ollama (phi4-mini)</option>
+        <option value="gemini">Gemini</option>
+        <option value="heuristic">Heuristic</option>
+      </select>
+    </div>
+    <div class="set-row"><label>API Base URL</label><input id="set-api-base" type="text" /></div>
+    <div class="set-row"><label>Drain / unit</label><input id="set-drain" type="number" step="0.01" /></div>
+    <div class="set-row"><label>Scan Cost (%)</label><input id="set-scan-cost" type="number" step="0.1" /></div>
+    <div class="set-row"><label>Safety Reserve (%)</label><input id="set-safety" type="number" step="0.5" /></div>
+    <div class="set-row"><label>Cruise Speed</label><input id="set-speed" type="number" step="1" /></div>
+    <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+      <button id="btn-settings-save" class="btn-primary" style="padding:5px 10px;">Apply</button>
+      <span id="settings-save-msg" style="font-size:10px; color:var(--green);"></span>
+    </div>
+  </div>
+
+  <script src="./vendor/leaflet/leaflet.js"></script>
+  <script src="settings.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <g stroke="#0b0f14" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <line x1="16" y1="16" x2="27" y2="27" stroke="#1e293b" stroke-width="5"/>
+    <line x1="48" y1="16" x2="37" y2="27" stroke="#1e293b" stroke-width="5"/>
+    <line x1="16" y1="48" x2="27" y2="37" stroke="#1e293b" stroke-width="5"/>
+    <line x1="48" y1="48" x2="37" y2="37" stroke="#1e293b" stroke-width="5"/>
+    <circle cx="15" cy="15" r="9.5" fill="rgba(148,163,184,0.2)" stroke="#e2e8f0" stroke-width="1.8"/>
+    <circle cx="49" cy="15" r="9.5" fill="rgba(148,163,184,0.2)" stroke="#e2e8f0" stroke-width="1.8"/>
+    <circle cx="15" cy="49" r="9.5" fill="rgba(148,163,184,0.2)" stroke="#e2e8f0" stroke-width="1.8"/>
+    <circle cx="49" cy="49" r="9.5" fill="rgba(148,163,184,0.2)" stroke="#e2e8f0" stroke-width="1.8"/>
+    <path d="M32 13 L39 24 L39 42 L35 48 L29 48 L25 42 L25 24 Z" fill="#22b8cf" stroke="#f8fafc" stroke-width="2"/>
+    <polygon points="32,10 36,18 28,18" fill="#f8fafc" stroke="#0b0f14" stroke-width="1.2"/>
+    <circle cx="32" cy="31" r="4" fill="#0b0f14" stroke="#f8fafc" stroke-width="1.2"/>
+  </g>
+</svg>
