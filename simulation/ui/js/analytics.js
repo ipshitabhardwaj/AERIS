@@ -16,7 +16,8 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
       ['Completion','completion_rate_pct','%',100],
       ['Survivors detected','mean_survivors_detected','',res.configuration.survivor_count],
       ['First detection','mean_time_to_first_detection',' s',0,true],
-      ['Fleet energy','mean_energy_consumed',' pp',0,true],
+      ['Distance','mean_distance_travelled',' u',0,true],
+      ['Fleet battery used','mean_energy_consumed',' pp',0,true],
     ];
     document.getElementById('exp-chart').innerHTML = metrics.map(([title,key,unit,limit,lower]) => {
       const x = a[key], y = b[key];
@@ -25,8 +26,10 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
       const bar = (name,v) => `<div><span>${name}</span><i><em style="width:${100*(v ?? 0)/max}%"></em></i>
         <strong>${v == null ? '—' : v+unit}</strong></div>`;
       return `<section><header>${title}<b class="${gain < 0 ? 'loss' : ''}">${gain == null ? 'No comparison' :
-        gain === 0 ? 'No change' : (gain > 0 ? '+' : '')+gain+(unit === '%' ? ' pp' : unit)+' gain'}</b></header>
-        ${bar('Fixed',x)}${bar('Adaptive',y)}</section>`;
+        gain === 0 ? 'No change' : Math.abs(gain)+(unit === '%' ? ' pp' : unit)+
+          (lower ? (gain > 0 ? ' less' : ' more') : (gain > 0 ? ' more' : ' less'))}</b></header>
+        ${bar('Fixed',x)}${bar('Adaptive',y)}
+        <footer>0 <span>${max}${unit}</span></footer></section>`;
     }).join('');
   }
 
@@ -38,14 +41,16 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
     const limEl = document.getElementById('exp-limitations');
     if (!statusEl || !summaryEl) return;
 
+    document.getElementById('btn-run-experiment').disabled = !!exp?.running;
     if (!exp) {
-      statusEl.textContent = 'Ready to execute paired controlled trials on the SimulationEngine.';
+      statusEl.textContent = 'Select the seed and number of pairs to begin.';
       return;
     }
 
     if (exp.running || exp.error || !exp.latest_result) {
       document.getElementById('exp-chart').replaceChildren();
       summaryEl.replaceChildren();
+      limEl?.replaceChildren();
       trialsEl?.replaceChildren();
     }
     if (exp.running) {
@@ -60,11 +65,13 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
 
     const res = exp.latest_result;
     if (!res) {
-      statusEl.textContent = 'No experiment results yet. Click "Run Paired Experiment" to evaluate Strategy A vs B.';
+      statusEl.textContent = 'Run paired trials to compare identical starting conditions and disruptions.';
       return;
     }
 
-    statusEl.textContent = `Completed ${res.configuration.trials} paired trials (${res.experiment_id}) in ${res.wall_duration_sec}s wall time (seed=${res.configuration.base_seed}, failure@${res.configuration.scheduled_drone_failure_sec}s, new fire@${res.configuration.scheduled_new_fire_sec}s).`;
+    const cfg = res.configuration;
+    const failure = cfg.scheduled_drone_failure_sec ? cfg.scheduled_drone_failure_sec + ' s' : 'off';
+    statusEl.textContent = `${cfg.trials} ${cfg.trials === 1 ? 'pair' : 'pairs'} · seed ${cfg.base_seed} · ${cfg.active_drones} aircraft · ${cfg.time_limit_seconds} s limit · failure ${failure} · new fire ${cfg.scheduled_new_fire_sec ?? 'off'}${cfg.scheduled_new_fire_sec ? ' s' : ''}`;
     drawComparisonChart(res);
 
     const a = res.strategies.fixed.aggregate;
@@ -88,13 +95,13 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
       </table>`;
 
     const allTrials = [
-      ...(res.strategies.fixed.trials || []),
-      ...(res.strategies.adaptive_heuristic.trials || []),
-    ];
+      ...res.strategies.fixed.trials,
+      ...res.strategies.adaptive_heuristic.trials,
+    ].sort((left,right) => left.seed - right.seed);
     if (trialsEl) {
       trialsEl.innerHTML = `
         <table class="data-table">
-          <thead><tr><th>Strategy</th><th>Seed</th><th>Status</th><th>Cov %</th><th>Surv</th><th>1st Det</th><th>Dist (u)</th><th>Energy</th><th>Reassign</th></tr></thead>
+          <thead><tr><th>Strategy</th><th>Seed</th><th>Status</th><th>Cov %</th><th>Surv</th><th>First (s)</th><th>Dist (u)</th><th>Battery (pp)</th><th>Reassigned</th></tr></thead>
           <tbody>${allTrials
             .map(
               (t) => `<tr>
@@ -127,7 +134,11 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
     if (!slider || !canvas || !infoEl) return;
 
     const frames = data?.frames || [];
+    slider.disabled = !frames.length;
     if (!frames.length) {
+      canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+      if (logEl) logEl.replaceChildren();
+      slider.value = '0';
       infoEl.textContent = 'No mission replay frames recorded yet. Launch a mission to record trajectories.';
       return;
     }
@@ -186,6 +197,10 @@ export function initAnalytics(state, { onRunExperiment, onRefreshReplay }) {
   }
 
   document.getElementById('btn-run-experiment')?.addEventListener('click', () => {
+    for (const input of document.querySelectorAll('.exp-controls input')) {
+      input.required = true;
+      if (!input.reportValidity()) return;
+    }
     const trials = parseInt(document.getElementById('exp-trials')?.value || '3', 10);
     const seed = parseInt(document.getElementById('exp-seed')?.value || '2024', 10);
     const drones = parseInt(document.getElementById('exp-drones')?.value || '5', 10);

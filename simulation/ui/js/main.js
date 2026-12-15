@@ -51,6 +51,8 @@ import {
     toastTimeout = setTimeout(() => el.classList.remove('show'), 3600);
   }
 
+  window.addEventListener('command-error', e => showToast(e.detail, 'danger'));
+
   function selectedDroneId() {
     if (!state.droneOrder.length) return null;
     return state.droneOrder[clamp(state.activeDroneIdx, 0, state.droneOrder.length - 1)];
@@ -94,6 +96,8 @@ import {
     onSelectDrone: (did) => focusDrone(did),
     onSelectIncident: (incId) => {
       state.selectedIncidentId = incId;
+      state.activeRoute = null;
+      coordination.invalidateCoordination();
       switchWorkspace('coordination');
     },
   });
@@ -123,7 +127,7 @@ import {
       intelligence:'Drag the pin to set the search area, then continue to Planning.',
       planning:'Choose the fleet and objective, review feasibility, then launch.',
       operations:state.missionStatus === 'waiting' ? 'Launch a mission in Planning to start thermal scans.' :
-        detected ? 'Select a magenta contact to review its incident.' : 'Follow the fleet or simulate a failure to test coordination.',
+        detected ? 'Select a survivor marker to review its incident.' : 'Follow the fleet or simulate a failure to test coordination.',
       coordination:'Select a detection, check its priority and acknowledge it.',
       analytics:'Run paired trials to compare both strategies on identical seeds.'
     }[ws];
@@ -137,6 +141,7 @@ import {
     document.querySelectorAll('.workspace-view').forEach((pane) => {
       pane.classList.toggle('active', pane.id === `ws-${ws}`);
     });
+    document.getElementById('drone-labels-layer').hidden = ws !== 'operations' || state.liveViewMode === 'map';
     showStep();
     requestAnimationFrame(() => {
       if (state.activeWorkspace !== ws) return;
@@ -154,6 +159,7 @@ import {
 
   function setLiveViewMode(mode) {
     state.liveViewMode = mode;
+    document.getElementById('drone-labels-layer').hidden = mode === 'map' || state.activeWorkspace !== 'operations';
     if (mode === 'map' && state.cameraMode !== 'overview') setCameraMode('overview');
     document.querySelectorAll('.view-mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === mode));
     const stage = document.getElementById('live-stage');
@@ -205,6 +211,7 @@ import {
     const prevThermal = state.cameraMode === 'thermal';
     state.cameraMode = mode;
     if (droneId && state.droneOrder.includes(droneId)) {
+      state.selectedMapDroneId = droneId;
       state.activeDroneIdx = state.droneOrder.indexOf(droneId);
     } else if (state.activeDroneIdx >= state.droneOrder.length) {
       state.activeDroneIdx = 0;
@@ -241,6 +248,12 @@ import {
   function focusDrone(droneId) {
     if (!state.droneOrder.includes(droneId)) return;
     state.selectedMapDroneId = droneId;
+    if (state.liveViewMode === 'map') {
+      state.activeDroneIdx = state.droneOrder.indexOf(droneId);
+      updateHud();
+      liveMap.updateOperational({ world:state.world, fleetVisuals:state.fleetVisuals, selectedDroneId:droneId });
+      return;
+    }
     const targetMode = ['drone_cam', 'thermal'].includes(state.cameraMode) ? state.cameraMode : 'follow';
     setCameraMode(targetMode, droneId);
     if (state.world) {
@@ -297,13 +310,18 @@ import {
     },
     onInspectRoute: async (inc) => {
       if (!inc?.geo_coordinates) return;
+      const epoch = state.world.mission_epoch;
       const r = await apiClient.computeRoute({
         scenario_id: state.selectedScenarioId,
         lat: inc.geo_coordinates.lat,
         lon: inc.geo_coordinates.lon,
       });
       if (r.ok && r.json) {
+        if (epoch !== state.world.mission_epoch || inc.incident_id !== state.selectedIncidentId) return;
         state.activeRoute = r.json;
+        if (r.json.available && r.json.route_points?.length) {
+          coordMap.map.fitBounds(r.json.route_points, {padding:[26,65], maxZoom:16, animate:false});
+        }
         coordination.invalidateCoordination();
         if (state.world) {
           coordMap.updateOperational({ world: state.world, fleetVisuals: state.fleetVisuals, route: state.activeRoute });
@@ -314,9 +332,13 @@ import {
 
   const analytics = initAnalytics(state, {
     onRunExperiment: async (cfg) => {
+      const runButton = document.getElementById('btn-run-experiment');
+      runButton.disabled = true;
       const r = await apiClient.runExperiment(cfg);
+      if (!r.ok) runButton.disabled = false;
       if (r.ok) {
-        showToast('Started Strategy A vs B paired experiment...', 'info');
+        showToast(r.json.status === 'already_running' ? 'Trials already in progress' : 'Paired trials started', 'info');
+        await refreshExperimentStatus();
         pollExperiment();
       }
     },
@@ -347,7 +369,7 @@ import {
 
   async function refreshReplay() {
     const r = await apiClient.getReplay().catch(() => null);
-    if (r?.ok && r.json) {
+    if (r?.ok && r.json?.mission_id === state.missionId) {
       state.replayData = r.json;
       state.replayIndex = Math.max(0, (r.json.frames || []).length - 1);
       analytics.renderAnalytics();
@@ -369,12 +391,12 @@ import {
     const areaKm2 = (parseFloat(latKm) * parseFloat(lonKm)).toFixed(2);
 
     box.innerHTML = `
-      <div class="intel-badge ${sc.designation === 'synthetic_training_scenario' ? 'syn' : 'hist'}">${sc.designation_label}</div>
+      <div class="intel-badge ${sc.designation === 'synthetic_training_scenario' ? 'syn' : 'hist'}">${sc.designation === 'synthetic_training_scenario' ? 'Synthetic training scenario' : 'Historical setting · simulated mission'}</div>
       <div class="intel-kv"><span>Region</span><b>${sc.region_name}</b></div>
-      <div class="intel-kv"><span>Incident Window</span><b>${sc.incident_date_range}</b></div>
-      <div class="intel-kv"><span>Selected Box</span><b>${b.south.toFixed(3)}°N..${b.north.toFixed(3)}°N, ${b.west.toFixed(3)}°E..${b.east.toFixed(3)}°E (${areaKm2} km²)</b></div>
-      <div class="intel-kv"><span>Terrain Context</span><p>${sc.terrain_summary}</p></div>
-      <div class="intel-kv"><span>Verified Facts</span><ul>${(sc.verified_facts || []).map((f) => `<li>${f}</li>`).join('')}</ul></div>
+      <div class="intel-kv"><span>Period</span><b>${sc.incident_date_range}</b></div>
+      <div class="intel-kv"><span>Search area</span><b>${b.south.toFixed(3)}°N – ${b.north.toFixed(3)}°N, ${b.west.toFixed(3)}°E – ${b.east.toFixed(3)}°E (${areaKm2} km²)</b></div>
+      <div class="intel-kv"><span>Terrain</span><p>${sc.terrain_summary}</p></div>
+      <div class="intel-kv"><span>Scenario background</span><ul>${(sc.verified_facts || []).map((f) => `<li>${f}</li>`).join('')}</ul></div>
       <div class="intel-kv"><span>Sources (Retrieved ${sc.retrieval_date})</span><ul>${(sc.sources || []).map((s) => `<li>${s}</li>`).join('')}</ul></div>
       <div class="intel-kv warn-box"><span>Data &amp; Model Limitations</span><ul>${(sc.limitations || []).map((l) => `<li>${l}</li>`).join('')}</ul></div>
     `;
@@ -398,15 +420,41 @@ import {
     };
   }
 
+  let estimateRequest = 0;
+  function validPlan(report) {
+    const limit = document.getElementById('plan-timelimit');
+    limit.min = document.getElementById('plan-goal').value === 'timeBudget' ? '1' : '0';
+    for (const field of document.querySelectorAll('.plan-form-grid input')) {
+      field.required = field.id !== 'plan-seed';
+      field.setCustomValidity(field.value && !Number.isSafeInteger(field.valueAsNumber) ? 'Enter a whole number within range.' : '');
+      if (!(report ? field.reportValidity() : field.checkValidity())) return false;
+    }
+    return true;
+  }
+
   async function renderPlanningEstimates() {
+    const request = ++estimateRequest;
+    const valid = validPlan(false);
+    const estimate = document.getElementById('plan-estimates-box');
+    const brief = document.getElementById('plan-commander-rec');
+    if (!valid) {
+      estimate.textContent = 'Check the highlighted values. A timed search needs a positive time limit.';
+      brief.textContent = 'Correct the settings to refresh the brief.';
+      return;
+    }
     const payload = getPlanningPayload();
     const sumEl = document.getElementById('plan-region-summary');
     if (sumEl) {
       const sc = currentScenario();
-      sumEl.textContent = `${sc?.region_name || 'Region'} | Box [${payload.bbox.south.toFixed(3)}, ${payload.bbox.west.toFixed(3)}] to [${payload.bbox.north.toFixed(3)}, ${payload.bbox.east.toFixed(3)}]`;
+      sumEl.textContent = sc?.region_name || 'Selected search area';
     }
     const r = await apiClient.commanderPreplan(payload).catch(() => null);
-    if (!r?.ok || !r.json) return;
+    if (request !== estimateRequest) return;
+    if (!r?.ok || !r.json?.estimates) {
+      estimate.textContent = 'Estimate unavailable. Check the server and select Recalculate.';
+      brief.textContent = 'Waiting for an estimate.';
+      return;
+    }
     state.preplanData = r.json;
     const est = r.json.estimates;
     const estEl = document.getElementById('plan-estimates-box');
@@ -420,7 +468,7 @@ import {
           <div><span>Est. Duration</span><b>~${est.estimated_mission_duration_sec}s</b></div>
           <div><span>Feasibility</span><b>${est.battery_feasibility}</b></div>
         </div>
-        <div class="est-sub">Operational Constraints (Deterministic Estimates)</div>
+        <div class="est-sub">Planning checks</div>
         <ul class="factor-list">${(est.constraints || []).map((c) => `<li>${c}</li>`).join('')}</ul>
         <div class="est-sub">Assumptions</div>
         <ul class="factor-list">${(est.assumptions || []).map((a) => `<li>${a}</li>`).join('')}</ul>
@@ -429,9 +477,9 @@ import {
     const recEl = document.getElementById('plan-commander-rec');
     if (recEl) {
       recEl.innerHTML = `
-        <div class="rec-title">AI Mission Commander Deployment Strategy</div>
+        <div class="rec-title">Rule-based estimate</div>
         <p>${r.json.recommended_strategy}</p>
-        <div class="muted-note">Basis: ${r.json.planner_basis}</div>
+        <div class="muted-note">The selected model can suggest priorities during adaptive flight. The coordinator assigns each sector.</div>
       `;
     }
   }
@@ -442,6 +490,11 @@ import {
     const box = document.getElementById('commander-panel-body');
     if (!box) return;
     const c = state.commander || {};
+    if (state.missionStatus === 'waiting') {
+      if (lastCmdSig !== 'waiting') box.textContent = 'After deployment, review model proposals, rule-based assignments and recovery events here.';
+      lastCmdSig = 'waiting';
+      return;
+    }
     const events = state.timelineEvents;
     const failure = events.findLast(e => e.category === 'fleet' && e.severity === 'critical');
     const recovery = events.findLast(e => e.category === 'reassignment' && (!failure || e.id > failure.id));
@@ -453,7 +506,8 @@ import {
       return !sector ? '' : sector.thermal_scanned ? 'Thermal scan complete' :
         sector.assigned_to ? 'Assigned to ' + formatDroneId(sector.assigned_to) : 'Awaiting assignment';
     };
-    const sig = JSON.stringify([c,failure,recovery,plan,operator,action,outcome(action),outcome(recovery)]);
+    const {last_evaluated_at, ...assessment} = c;
+    const sig = JSON.stringify([assessment,failure,recovery,plan,operator,action,outcome(action),outcome(recovery)]);
     if (sig === lastCmdSig) return;
     lastCmdSig = sig;
 
@@ -484,7 +538,7 @@ import {
 
     box.innerHTML = `
       <div class="decisions"></div>
-      <div class="cmd-assess">${c.assessment || 'Evaluating observations...'}</div>
+      <div class="cmd-assess"></div>
       <div class="cmd-sub">Immediate Concerns</div>
       <ul class="factor-list">${concernsHtml}</ul>
       <div class="cmd-sub">Rule-based recommendations</div>
@@ -492,6 +546,8 @@ import {
       <div class="cmd-sub">Uncertainties (${c.stale_responses_rejected || 0} stale rejected)</div>
       <ul class="factor-list">${(c.uncertainties || []).map((u) => `<li>${u}</li>`).join('')}</ul>
     `;
+    // Assessments may contain model text. Never parse them as HTML.
+    box.querySelector('.cmd-assess').textContent = c.assessment || 'Reviewing observations…';
     const cards = box.querySelector('.decisions');
     function card(title, lines, tone='') {
       const item = document.createElement('article');
@@ -508,13 +564,13 @@ import {
     }
     if (failure || recovery) card(recovery ? 'Task reassigned' : 'Aircraft offline',
       [failure?.message, recovery?.message, outcome(recovery), 'Deterministic coordination'], recovery ? 'ok' : 'warn');
+    if (plan) card('Model proposal · T+' + formatDuration(plan.mission_time), [plan.message], 'proposal');
     if (action && action !== recovery) {
       const d = action.decision;
       card(d?.source || 'Battery event', [action.message, d?.observed,
         d?.reason && 'Reason · ' + d.reason.replaceAll('_',' '), outcome(action)]);
     }
     if (operator) card('Operator action', [operator.message]);
-    if (plan) card('Last model proposal · T+' + formatDuration(plan.mission_time), [plan.message]);
   }
 
   document.getElementById('commander-panel-body')?.addEventListener('click', async (e) => {
@@ -602,10 +658,24 @@ import {
 
   function applyWorldState(world) {
     if (!world) return;
-    state.world = world;
-    if (world.mission_id !== state.missionId || world.mission_status === 'waiting') {
+    if (state.world?.mission_epoch !== world.mission_epoch) {
       Object.values(state.fleetVisuals).forEach(f => f.trail.length = 0);
+      clearTimeout(toastTimeout);
+      document.getElementById('event-toast')?.classList.remove('show');
+      state.selectedMapDroneId = state.selectedIncidentId = state.activeRoute = null;
+      state.activeDroneIdx = lastTimelineId = 0;
+      state.replayData = null;
+      lastCmdSig = '';
+      invalidateLogs();
+      if (state.activeWorkspace === 'analytics') analytics.renderAnalytics();
+      if (world.mission_status === 'waiting' && state.exhibitionMode && exhibitionPhase !== 'analytics_done') exhibitionPhase = 'idle';
     }
+    if (world.mission_status !== state.world?.mission_status) {
+      for (const btn of document.querySelectorAll('#btn-pause,#scn-lowbat,#scn-fail,#scn-fire,#scn-wind')) {
+        btn.disabled = world.mission_status !== 'active';
+      }
+    }
+    state.world = world;
     state.missionId = world.mission_id || state.missionId;
     state.missionStatus = world.mission_status || 'waiting';
     state.paused = !!world.paused;
@@ -691,8 +761,13 @@ import {
 
   // ─── MISSION & SCENARIO ACTIONS ───
   async function launchMission(overridePayload = null) {
+    if (!overridePayload && !validPlan(true)) return;
+    const deploy = document.getElementById('btn-plan-launch');
+    if (deploy.disabled) return;
+    deploy.disabled = true;
     const payload = overridePayload || getPlanningPayload();
     const resp = await apiClient.startMission(payload);
+    deploy.disabled = false;
     if (resp.ok && resp.json?.world) {
       lastTimelineId = 0;
       completionModalShown = false;
@@ -701,7 +776,7 @@ import {
       switchWorkspace('operations');
       showToast(`Mission ${resp.json.mission_id} active — ${resp.json.active_drones} UAVs deployed`, 'success');
     } else {
-      showToast('Failed to start mission', 'danger');
+      showToast('Deployment failed. Review the settings and server connection.', 'danger');
     }
   }
 
@@ -722,7 +797,7 @@ import {
     }
   }
 
-  // ─── 15-STEP CONTINUOUS UNATTENDED EXHIBITION SEQUENCE ───
+  // ─── EIGHT-STAGE UNATTENDED EXHIBITION SEQUENCE ───
   let exhibitionTimer = null;
   let exhibitionPhase = 'idle';
   let exhibitionBusy = false;
@@ -735,7 +810,10 @@ import {
 
   function setExhibitionCaption(text) {
     const cap = document.getElementById('exhibition-caption');
-    if (cap) cap.textContent = text;
+    if (!cap) return;
+    const stage = text.match(/^([1-8])\/8 · /);
+    document.querySelector('.ex-pill').textContent = stage ? 'Stage ' + stage[1] + ' of 8' : 'Exhibition';
+    cap.textContent = stage ? text.slice(stage[0].length) : text;
   }
 
   async function tickExhibition() {
@@ -752,7 +830,7 @@ import {
           exhibitionCoordPreviewDone = false;
           exhibitionPostCompleteAt = 0;
           switchWorkspace('intelligence');
-          setExhibitionCaption('1/8 · ' + currentScenario().name);
+          setExhibitionCaption('1/8 · ' + currentScenario().name + ' · Simulated reconnaissance');
           return;
         }
         if (exhibitionPhase === 'intel') {
@@ -788,6 +866,7 @@ import {
       if (!done && (state.missionStatus !== 'active' || state.paused)) return;
 
       if (!done && exhibitionPhase === 'active') {
+        if (!Object.values(state.world.drones).some(d => d.target_sector) && !state.metrics.thermal_scanned) return;
         exhibitionPhase = 'search';
         setExhibitionCaption('4/8 · Drones scan independently. Green cells show completed scans and warm colors mark simulated hazards.');
         return;
@@ -832,7 +911,7 @@ import {
       }
       if (!done) {
         if (state.activeWorkspace !== 'operations') switchWorkspace('operations');
-        setExhibitionCaption(`Search in progress · ${state.metrics.coverage_pct}% scanned · ${state.incidents.length} incidents · ${state.metrics.reassigned_tasks} tasks reassigned`);
+        setExhibitionCaption(`7/8 · Search in progress · ${state.metrics.coverage_pct}% scanned · ${state.incidents.length} incidents · ${state.metrics.reassigned_tasks} tasks reassigned`);
         return;
       }
       if (exhibitionPhase !== 'results') {
@@ -841,7 +920,10 @@ import {
         await refreshExperimentStatus();
         if (!state.experimentStatus?.running) {
           const run = await apiClient.runExperiment({ trials: 2, base_seed: 2024, active_drones: 5, failure_at_sec: 35, scenario_id: state.selectedScenarioId });
-          if (!run.ok) throw new Error("Comparison failed");
+          if (!run.ok) {
+            exhibitionPhase = 'retry';
+            throw new Error("Comparison failed");
+          }
           pollExperiment();
         }
       }
@@ -928,6 +1010,7 @@ import {
     if (sc?.default_bbox) {
       state.selectedBbox = { ...sc.default_bbox };
       intelMap.setBbox(state.selectedBbox, { fit: true });
+      apiClient.setGeospatialContext({scenario_id:state.selectedScenarioId, bbox:state.selectedBbox});
       renderIntelMeta();
       renderPlanningEstimates();
     }
@@ -1023,12 +1106,14 @@ import {
     sel.addEventListener('change', async (e) => {
       const val = e.target.value;
       const r = await apiClient.setAiProvider(val);
-      if (r.ok) {
-        document.querySelectorAll('.ai-provider-select').forEach((el) => (el.value = val));
-        const s = await apiClient.getState();
-        if (s.ok) applyWorldState(s.json);
-        showToast(`AI planner set to ${val.toUpperCase()}`, 'info');
+      if (!r.ok) {
+        sel.value = state.aiStatus.requested_provider || 'auto';
+        return;
       }
+      document.querySelectorAll('.ai-provider-select').forEach((el) => (el.value = val));
+      const s = await apiClient.getState();
+      if (s.ok) applyWorldState(s.json);
+      showToast('Planner preference saved', 'info');
     });
   });
 
@@ -1074,19 +1159,35 @@ import {
   document.getElementById('set-speed').value = SETTINGS.autopilot_speed ?? 12.0;
 
   document.getElementById('btn-settings-save')?.addEventListener('click', async () => {
+    for (const field of settingsDrawer.querySelectorAll('input[type=number]')) {
+      if (!field.reportValidity()) return;
+    }
     const newBase = document.getElementById('set-api-base').value.trim();
-    if (newBase && window.setApiBase) window.setApiBase(newBase);
-    await apiClient.updateSettings({
+    if (newBase && !/^https?:\/\/[^/\s]+/i.test(newBase)) {
+      showToast('Use a full HTTP or HTTPS server address.', 'warn');
+      return;
+    }
+    const oldBase = getApiBase();
+    if (newBase !== oldBase) window.setApiBase?.(newBase);
+    const result = await apiClient.updateSettings({
       drain_per_unit: parseFloat(document.getElementById('set-drain').value),
       scan_cost: parseFloat(document.getElementById('set-scan-cost').value),
       safety_margin: parseFloat(document.getElementById('set-safety').value),
       autopilot_speed: parseFloat(document.getElementById('set-speed').value),
     });
+    if (!result.ok) {
+      window.setApiBase?.(oldBase);
+      return;
+    }
+    if (getApiBase() !== oldBase) return window.location.reload();
+    Object.assign(SETTINGS, result.json.updated);
+    renderPlanningEstimates();
     document.getElementById('settings-save-msg').textContent = 'Saved.';
     setTimeout(() => (document.getElementById('settings-save-msg').textContent = ''), 2000);
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const k = e.key.toLowerCase();
     if (k === '0') setCameraMode('overview');
@@ -1224,12 +1325,11 @@ import {
       simVisualTime += dt;
       if (state.activeWorkspace === 'operations' && state.liveViewMode !== 'map') env.update(simVisualTime);
     }
+    if (state.activeWorkspace !== 'operations' || state.liveViewMode === 'map') return;
     updateLabelsAndDrones(dt);
     updateActiveCamera();
     if (controls.enabled) controls.update();
-    if (state.activeWorkspace === 'operations' && state.liveViewMode !== 'map') {
-      renderer.render(scene, cam);
-    }
+    renderer.render(scene, cam);
   }
   animate();
 
@@ -1264,7 +1364,10 @@ import {
         sel.value = aiResp.json.requested_provider || 'auto';
       });
       const gemNote = document.getElementById('gemini-status-note');
-      if (gemNote) gemNote.textContent = aiResp.json.gemini_note || '';
+      if (gemNote) gemNote.textContent = [
+        aiResp.json.ollama_available ? 'Local model · ' + aiResp.json.ollama_model : 'Ollama unavailable',
+        aiResp.json.gemini_configured ? 'Gemini configured' : 'Gemini unavailable'
+      ].join('   /   ');
     }
     if (stResp.ok && stResp.json) {
       applyWorldState(stResp.json);

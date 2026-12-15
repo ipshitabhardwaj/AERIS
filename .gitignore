@@ -9,3 +9,10 @@ __pycache__
 .env
 .env.*
 .pytest_cache/
+.venv*/
+*.local
+*.bak
+*.bundle
+aeris-before-*.tar
+playwright-report/
+test-results/

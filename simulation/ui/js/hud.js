@@ -81,33 +81,37 @@ export function initHud(state, { onFocusDrone, onRecallDrone, onFailDrone, onLow
         label = 'Heuristic Fallback';
         cls = 'ai-fallback';
       }
-      aiBadge.textContent = label;
+      aiBadge.textContent = state.missionStatus === 'waiting' ? 'Ready · ' + label : label;
+      aiBadge.title = state.missionStatus === 'waiting' ? 'Configured planner availability' : state.aiStatus.last_decision || 'Latest planning source';
       aiBadge.className = `ai-badge ${cls}`;
-      aiBadge.title = state.aiStatus.last_decision || '';
     }
   }
 
   function renderMetrics() {
     const m = state.metrics;
-    const sig = JSON.stringify(m);
+    const sig = state.missionStatus + JSON.stringify(m);
     if (sig === lastMetricsSignature) return;
     lastMetricsSignature = sig;
 
     const el = document.getElementById('metrics-grid');
     if (!el) return;
 
+    if (state.missionStatus === 'waiting') {
+      el.innerHTML = '<div class="standby">Telemetry begins at deployment.</div>';
+      return;
+    }
     const firstSurv = m.time_to_first_survivor != null ? formatDuration(m.time_to_first_survivor) : '—';
     const items = [
       ['Active Fleet', `${m.active_drones}/${m.total_drones}`, ''],
       ['Thermal Coverage', `${m.coverage_pct}% (${m.thermal_scanned}/${m.sectors_total})`, 'accent'],
       ['Discovered Sectors', `${m.sectors_discovered}/${m.sectors_total} (${m.discovery_pct}%)`, ''],
       ['Survivors Detected', `${m.survivors_found}/${m.total_survivors}`, m.survivors_found > 0 ? 'good' : ''],
-      ['Fleet Avg / Min Bat', `${m.fleet_avg_battery}% / ${m.fleet_min_battery}%`, m.fleet_min_battery > 0 && m.fleet_min_battery < 22 ? 'warn' : ''],
+      ['Battery avg / min', `${m.fleet_avg_battery}% / ${m.fleet_min_battery}%`, m.fleet_min_battery > 0 && m.fleet_min_battery < 22 ? 'warn' : ''],
       ['Completed Scans', `${m.completed_assignments}`, ''],
-      ['1st Detection Time', firstSurv, ''],
-      ['Distance / Energy', `${m.total_distance_travelled}u / ${m.total_energy_consumed} pp`, ''],
-      ['Failures / Reassigned', `${m.drone_failures} / ${m.reassigned_tasks}`, m.drone_failures > 0 ? 'warn' : ''],
-      ['Redundant Attempts', `${m.redundant_search_attempts}`, ''],
+      ['First detection', firstSurv, ''],
+      ['Distance / battery', `${m.total_distance_travelled}u / ${m.total_energy_consumed} pp`, ''],
+      ['Failures / reassignments', `${m.drone_failures} / ${m.reassigned_tasks}`, m.drone_failures > 0 ? 'warn' : ''],
+      ['Repeat attempts', `${m.redundant_search_attempts}`, ''],
     ];
 
     el.innerHTML = items
@@ -129,15 +133,15 @@ export function initHud(state, { onFocusDrone, onRecallDrone, onFailDrone, onLow
     if (!order.length) {
       if (lastFleetSignature !== 'empty') {
         lastFleetSignature = 'empty';
-        listEl.innerHTML = '<div class="empty-feed">No aircraft deployed. Launch a mission to initialize fleet.</div>';
+        listEl.innerHTML = '<div class="empty-feed">Choose the fleet in Planning, then deploy.</div>';
       }
       return;
     }
 
-    const activeDid = order[state.activeDroneIdx];
+    const activeDid = state.selectedMapDroneId || order[state.activeDroneIdx];
     const sigParts = order.map((did) => {
       const d = state.fleetVisuals[did]?.serverData || {};
-      return `${did}:${d.battery}:${d.operational_status}:${d.target_sector}:${d.survivors_located}:${did === activeDid}`;
+      return `${did}:${d.current_task}:${Math.round(d.battery)}:${d.operational_status}:${d.target_sector}:${d.survivors_located}:${did === activeDid}`;
     });
     const sig = sigParts.join('|');
     if (sig === lastFleetSignature) return;
@@ -151,8 +155,8 @@ export function initHud(state, { onFocusDrone, onRecallDrone, onFailDrone, onLow
         const opStatus = d.operational_status || 'Ready';
         const bat = typeof d.battery === 'number' ? d.battery : 100;
         const batTone = d.status === 'offline' ? 'bat-off' : bat < 22 ? 'bat-low' : bat < 45 ? 'bat-mid' : 'bat-ok';
-        const isFocused = ['follow', 'drone_cam', 'thermal'].includes(state.cameraMode) && did === activeDid;
-        const sectorText = d.target_sector === '__RECALL__' ? 'BASE (RTB)' : d.target_sector || '—';
+        const isFocused = did === activeDid;
+        const sectorText = d.target_sector === '__RECALL__' ? 'BASE (RTB)' : d.scan_sector_id || d.target_sector || '—';
         const rtbFlag = d.returning_to_base ? '<span class="rtb-pill">RTB</span>' : '';
 
         return `
@@ -178,8 +182,8 @@ export function initHud(state, { onFocusDrone, onRecallDrone, onFailDrone, onLow
             d.status !== 'offline'
               ? `<div class="dc-actions">
                   <button type="button" class="dc-btn" data-action="recall" data-drone-id="${did}" title="Recall drone to base">Recall</button>
-                  <button type="button" class="dc-btn warn" data-action="lowbat" data-drone-id="${did}" title="Simulate low battery alert">Low Bat</button>
-                  <button type="button" class="dc-btn danger" data-action="fail" data-drone-id="${did}" title="Simulate Drone Failure">Sim Fail</button>
+                  <button type="button" class="dc-btn warn" data-action="lowbat" data-drone-id="${did}" title="Simulate low battery alert">Low batt.</button>
+                  <button type="button" class="dc-btn danger" data-action="fail" data-drone-id="${did}" title="Simulate Drone Failure">Fail</button>
                 </div>`
               : ''
           }

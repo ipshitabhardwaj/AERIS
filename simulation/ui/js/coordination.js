@@ -49,7 +49,8 @@ export function initCoordination(state, { onAcknowledge, onUpdateStatus, onAddNo
               <div class="inc-sub">Sector ${escapeHtml(inc.sector_id)} · ${escapeHtml(inc.detecting_drone_label)} · T+${formatDuration(inc.detected_at_elapsed)}</div>
               <div class="inc-wf">
                 <span class="wf-pill ${inc.acknowledged ? 'ack' : 'unack'}">${inc.acknowledged ? 'Acknowledged' : 'Awaiting Review'}</span>
-                <span class="wf-status">${escapeHtml(inc.workflow_status.replace(/_/g, ' '))}</span>
+                ${['acknowledged','awaiting_review'].includes(inc.workflow_status) ? '' :
+                  `<span class="wf-status">${escapeHtml(inc.workflow_status.replace(/_/g, ' '))}</span>`}
               </div>
             </div>`;
           })
@@ -66,7 +67,7 @@ export function initCoordination(state, { onAcknowledge, onUpdateStatus, onAddNo
     lastDetailSig = dSig;
 
     if (!inc) {
-      detailEl.innerHTML = '<div class="empty-feed">Select a confirmed incident record to inspect coordinates, hazards, priority rationale, ground access route, and acknowledgement workflow.</div>';
+      detailEl.innerHTML = '<div class="empty-feed">Select a simulated contact to review the location, nearby hazards and ground access.</div>';
       return;
     }
 
@@ -79,8 +80,8 @@ export function initCoordination(state, { onAcknowledge, onUpdateStatus, onAddNo
     const routeHtml = route
       ? route.available
         ? `<div class="route-box">
-             <div><b>Mapped Corridor:</b> ${route.road_distance_km} km road + ${route.off_road_approach_km} km off-road approach</div>
-             <div><b>Advisory:</b> ${escapeHtml(route.advisory)}</div>
+             <div><b>Schematic route</b> ${route.road_distance_km} km road + ${route.off_road_approach_km} km off-road approach</div>
+             <div><b>Access notes</b> ${escapeHtml(route.advisory)}</div>
              <div class="muted-note">${escapeHtml(route.limitation)}</div>
            </div>`
         : `<div class="route-box">${escapeHtml(route.reason)}</div>`
@@ -90,43 +91,43 @@ export function initCoordination(state, { onAcknowledge, onUpdateStatus, onAddNo
       <div class="coord-notice">${escapeHtml(inc.disclaimer)}</div>
       <div class="detail-grid">
         <div><span>Incident ID</span><b>${escapeHtml(inc.incident_id)}</b></div>
-        <div><span>Detecting UAV</span><b>${escapeHtml(inc.detecting_drone_label)}</b></div>
+        <div><span>Aircraft</span><b>${escapeHtml(inc.detecting_drone_label)}</b></div>
         <div><span>Sector</span><b>${escapeHtml(inc.sector_id)}</b></div>
-        <div><span>Detected At</span><b>T+${formatDuration(inc.detected_at_elapsed)}</b></div>
-        <div><span>Sim Coords</span><b>(${inc.sim_coordinates[0]}, ${inc.sim_coordinates[2]})</b></div>
-        <div><span>Geo Coords</span><b>${inc.geo_coordinates.lat}, ${inc.geo_coordinates.lon}</b></div>
+        <div><span>Time of detection</span><b>T+${formatDuration(inc.detected_at_elapsed)}</b></div>
+        <div><span>Grid position (u)</span><b>(${inc.sim_coordinates[0]}, ${inc.sim_coordinates[2]})</b></div>
+        <div><span>Latitude, longitude</span><b>${inc.geo_coordinates.lat.toFixed(5)}, ${inc.geo_coordinates.lon.toFixed(5)}</b></div>
         <div><span>Priority</span><b>${escapeHtml(inc.priority)} (${inc.priority_score} pts)</b></div>
-        <div><span>Sim Sensor Conf.</span><b>${Math.round((inc.sensor_confidence || 0) * 100)}% (Model)</b></div>
+        <div><span>Simulated confidence</span><b>${Math.round((inc.sensor_confidence || 0) * 100)}% (Model)</b></div>
       </div>
 
       <div class="detail-section">
-        <div class="sec-lbl">Nearby Known Hazards</div>
+        <div class="sec-lbl">Nearby hazards</div>
         <div class="sec-val">${escapeHtml(hzList)}</div>
       </div>
 
       <div class="detail-section">
-        <div class="sec-lbl">Deterministic Priority Factors</div>
+        <div class="sec-lbl">Why this priority</div>
         <ul class="factor-list">${factorsHtml}</ul>
       </div>
 
       <div class="detail-section">
-        <div class="sec-lbl">Workflow &amp; Operator Supervision</div>
+        <div class="sec-lbl">Response status</div>
         <div class="wf-controls">
           <button id="btn-inc-ack" class="btn-primary" style="padding:6px 10px; font-size:11px;" ${inc.acknowledged ? 'disabled' : ''}>
-            ${inc.acknowledged ? 'Acknowledged ✓' : 'Acknowledge Detection'}
+            ${inc.acknowledged ? 'Acknowledged ✓' : 'Acknowledge'}
           </button>
           <select id="sel-inc-status" class="ctrl-select">
-            <option value="awaiting_review" ${inc.workflow_status === 'awaiting_review' ? 'selected' : ''}>Awaiting Human Review</option>
+            <option value="awaiting_review" ${inc.workflow_status === 'awaiting_review' ? 'selected' : ''}>Awaiting review</option>
             <option value="acknowledged" ${inc.workflow_status === 'acknowledged' ? 'selected' : ''}>Acknowledged</option>
-            <option value="ground_team_recommended" ${inc.workflow_status === 'ground_team_recommended' ? 'selected' : ''}>Ground-Team Investigation Recommended</option>
+            <option value="ground_team_recommended" ${inc.workflow_status === 'ground_team_recommended' ? 'selected' : ''}>Ground review recommended</option>
             <option value="investigation_recorded" ${inc.workflow_status === 'investigation_recorded' ? 'selected' : ''}>Investigation Recorded</option>
             <option value="closed" ${inc.workflow_status === 'closed' ? 'selected' : ''}>Closed</option>
             <option value="unresolved" ${inc.workflow_status === 'unresolved' ? 'selected' : ''}>Unresolved</option>
           </select>
         </div>
         <div class="wf-controls" style="margin-top:6px;">
-          <button id="btn-inc-focus" class="ctrl-btn">Focus on Map</button>
-          <button id="btn-inc-route" class="ctrl-btn">Inspect Ground Route (Dijkstra)</button>
+          <button id="btn-inc-focus" class="ctrl-btn">Locate on map</button>
+          <button id="btn-inc-route" class="ctrl-btn">Show schematic route</button>
         </div>
         ${routeHtml}
       </div>

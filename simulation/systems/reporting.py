@@ -95,7 +95,8 @@ def render_report_csv(world: Dict[str, Any]) -> str:
     writer.writerow(["Mission ID", payload["mission_id"], "Region", payload["scenario"]["region_name"]])
     writer.writerow(["Status", payload["mission_status"], "Objective", payload["mission_objective"]])
     writer.writerow(["Coverage %", payload["results"]["coverage_pct"], "Potential Survivors Detected", payload["results"]["potential_survivors_detected"]])
-    writer.writerow(["Elapsed (s)", payload["results"]["elapsed_seconds"], "Total Distance", payload["results"]["total_distance_travelled"]])
+    writer.writerow(["Fleet battery used (pp)", payload["results"]["total_energy_consumed"]])
+    writer.writerow(["Elapsed (s)", payload["results"]["elapsed_seconds"], "Distance (u)", payload["results"]["total_distance_travelled"]])
     writer.writerow([])
     writer.writerow([
         "Incident ID",
@@ -163,6 +164,7 @@ def render_report_html(world: Dict[str, Any]) -> str:
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="/ui/assets/icons/quadcopter.svg">
 <title>AERIS Mission Report — {esc(str(p['mission_id']))}</title>
 <style>
   body {{ font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; margin: 32px; line-height: 1.45; }}

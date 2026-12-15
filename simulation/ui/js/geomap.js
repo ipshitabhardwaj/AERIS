@@ -56,6 +56,7 @@ export function createGeoMap(
   const L = window.L;
   const map = L.map(el, {
     zoomControl: true,
+    zoomAnimation: false,
     minZoom: 10,
     maxZoom: 18,
     zoomSnap: 0.25,
@@ -164,17 +165,17 @@ export function createGeoMap(
     toggleBtn.type = 'button';
     const body = L.DomUtil.create('div', 'map-legend-body', wrap);
     body.innerHTML = `
-      <div class="leg-sec">Real Geo · OSM / SRTM</div>
+      <div class="leg-sec">Geography · OSM / SRTM</div>
       <div class="leg-row"><i class="sw sw-water"></i><span>Water bodies (Naini Lake)</span></div>
       <div class="leg-row"><i class="sw sw-road-maj"></i><span>Primary &amp; district roads</span></div>
       <div class="leg-row"><i class="sw sw-road-trail"></i><span>Access roads &amp; trails</span></div>
-      <div class="leg-sec" style="margin-top:5px;">Simulated Ops · Synthetic</div>
+      <div class="leg-sec" style="margin-top:5px;">Simulation</div>
       <div class="leg-row"><i class="sw sw-bbox"></i><span>Mission search boundary</span></div>
       <div class="leg-row"><i class="sw sw-fire"></i><span>Active fire sector</span></div>
       <div class="leg-row"><i class="sw sw-smoke"></i><span>Smoke / haze sector</span></div>
-      <div class="leg-row"><i class="sw sw-scan"></i><span>Thermal-scanned clear</span></div>
-      <div class="leg-row"><i class="sw sw-inc"></i><span>Confirmed thermal contact</span></div>
-      <div class="leg-row"><i class="sw sw-route"></i><span>UAV trail / Dijkstra route</span></div>
+      <div class="leg-row"><i class="sw sw-scan"></i><span>Scanned, clear</span></div>
+      <div class="leg-row"><i class="sw sw-inc"></i><span>Thermal contact</span></div>
+      <div class="leg-row"><i class="sw sw-route"></i><span>Flight trail / schematic route</span></div>
     `;
 
     function syncLegendUi() {
@@ -193,16 +194,17 @@ export function createGeoMap(
 
   function updateSourceNote(extra = '') {
     const isSyn = currentScenario?.designation === 'synthetic_training_scenario';
-    let geoSrc = 'Terrain · SRTM DEM + OSM offline';
+    let geoSrc = 'SRTM relief + OSM';
+    el.classList.toggle('synthetic', isSyn);
     if (isSyn) {
       geoSrc = 'Synthetic training map · schematic vectors';
     } else if (basemapMode === 'tactical') {
-      geoSrc = 'Tactical · SRTM contours + OSM offline';
+      geoSrc = 'SRTM contours + OSM';
     } else if (basemapMode === 'street') {
       geoSrc = extra || 'Street · OpenStreetMap (online)';
     }
     if (extra && basemapMode !== 'street') geoSrc += ` · ${extra}`;
-    sourceNoteEl.textContent = `${geoSrc} | Overlays: SIM`;
+    sourceNoteEl.textContent = `${geoSrc} · simulated overlays`;
   }
 
   function applyBasemapLayers() {
@@ -249,6 +251,11 @@ export function createGeoMap(
     }
 
     if (isNainital) {
+      if (osmGeoJson) {
+        const credit = L.layerGroup();
+        credit.getAttribution = () => '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
+        credit.addTo(basemapLayerGroup);
+      }
       if (basemapMode === 'terrain') {
         reliefOverlay.addTo(basemapLayerGroup);
       } else if (basemapMode === 'tactical') {
@@ -309,7 +316,10 @@ export function createGeoMap(
   function deconflictLabels() {
     if (!el.clientWidth || !el.clientHeight) return;
     const z = map.getZoom();
-    const occupied = [];
+    const occupied = [
+      { x0: el.clientWidth - 245, y0: 0, x1: el.clientWidth, y1: 75 },
+      { x0: 0, y0: 0, x1: 76, y1: 155 },
+    ];
 
     // Reserve bounding rect for BASE helipad + Staging icon so labels never collide with it
     const activeBase = lastBaseGeo || (currentScenario?.base_coordinates ? { lat: currentScenario.base_coordinates[0], lon: currentScenario.base_coordinates[1] } : null);
@@ -626,7 +636,7 @@ export function createGeoMap(
         .addTo(vectorGroup);
     });
 
-    // Planning/Intelligence Staging Base preview
+    // The scenario's route origin differs from the engine's charging pads.
     if (interactiveBbox && currentScenario.base_coordinates?.length === 2) {
       lastBaseGeo = { lat: currentScenario.base_coordinates[0], lon: currentScenario.base_coordinates[1] };
       L.marker(currentScenario.base_coordinates, {
@@ -634,10 +644,10 @@ export function createGeoMap(
           className: 'aeris-base-icon',
           iconSize: [44, 44],
           iconAnchor: [22, 22],
-          html: buildBaseMarkerHtml('BASE'),
+          html: buildBaseMarkerHtml('STAGING'),
         }),
       })
-        .bindTooltip(currentScenario.base_name || 'UAV Staging Base', { direction: 'top' })
+        .bindTooltip('Simulated ground route origin', { direction: 'top' })
         .addTo(vectorGroup);
     }
 
@@ -806,8 +816,17 @@ export function createGeoMap(
     return prevDeg + diff;
   }
 
+  let incidentSignature = '', displayedRoute;
   function updateOperational({ world, fleetVisuals, route, selectedDroneId }) {
     if (!world || !world.geospatial?.bbox) return;
+    if (latest?.world.mission_epoch !== world.mission_epoch) {
+      // Clear hidden workspaces too, before their next resize or redraw.
+      droneEntries.forEach(({marker}) => droneGroup.removeLayer(marker));
+      droneEntries.clear();
+      [incidentGroup, routeGroup, trailGroup, sectorGroup].forEach(group => group.clearLayers());
+      incidentSignature = sectorSignature = '';
+      displayedRoute = null;
+    }
     latest = { world, fleetVisuals, route, selectedDroneId };
     if (!el.clientWidth || !el.clientHeight) return;
     const bbox = world.geospatial.bbox;
@@ -995,27 +1014,37 @@ export function createGeoMap(
       }
     });
 
+    positionAircraftLabels(selectedDroneId);
+
     // 3. Confirmed Incident Records ONLY (Human-shaped GIS markers; never reveal undiscovered survivors)
-    incidentGroup.clearLayers();
-    (world.incidents || []).forEach((inc) => {
-      if (!inc.geo_coordinates) return;
-      const mk = L.marker([inc.geo_coordinates.lat, inc.geo_coordinates.lon], {
-        zIndexOffset: 500,
-        icon: L.divIcon({
-          className: 'aeris-survivor-icon',
-          iconSize: [34, 42],
-          iconAnchor: [17, 20],
-          html: buildSurvivorMarkerHtml(inc),
-        }),
-      }).addTo(incidentGroup);
-      mk.bindTooltip(
-        `${inc.incident_id} (${inc.priority}) · ${inc.detecting_drone_label} · ${inc.workflow_status.replace(/_/g, ' ')}`,
-        { direction: 'top' }
-      );
-      mk.on('click', () => onSelectIncident?.(inc.incident_id));
-    });
+    const contacts = JSON.stringify([world.mission_epoch, (world.incidents || []).map(i =>
+      [i.incident_id, i.priority, i.workflow_status, i.acknowledged, i.geo_coordinates])]);
+    if (contacts !== incidentSignature) {
+      incidentSignature = contacts;
+      incidentGroup.clearLayers();
+      (world.incidents || []).forEach((inc) => {
+        if (!inc.geo_coordinates) return;
+        const mk = L.marker([inc.geo_coordinates.lat, inc.geo_coordinates.lon], {
+          zIndexOffset: 500,
+          icon: L.divIcon({
+            className: 'aeris-survivor-icon',
+            iconSize: [34, 42],
+            iconAnchor: [17, 20],
+            html: buildSurvivorMarkerHtml(inc),
+          }),
+        }).addTo(incidentGroup);
+        mk.bindTooltip(
+          `${inc.incident_id} (${inc.priority}) · ${inc.detecting_drone_label} · ${inc.workflow_status.replace(/_/g, ' ')}`,
+          { direction: 'top' }
+        );
+        mk.on('click', () => onSelectIncident?.(inc.incident_id));
+      });
+
+    }
 
     // 4. Dijkstra ground route overlay
+    if (displayedRoute === route) return;
+    displayedRoute = route;
     routeGroup.clearLayers();
     if (route?.available && route.route_points?.length > 1) {
       L.polyline(route.route_points, {
@@ -1025,10 +1054,39 @@ export function createGeoMap(
         dashArray: '6,4',
         opacity: 0.92,
       })
-        .bindTooltip(`Ground Route (${route.road_distance_km} km road + ${route.off_road_approach_km} km approach)`, { sticky: true })
+        .bindTooltip(`Schematic ground route (${route.road_distance_km} km road + ${route.off_road_approach_km} km approach)`, { sticky: true })
         .addTo(routeGroup);
     }
   }
+
+  // Fit telemetry around nearby aircraft without displacing the map coordinates.
+  function positionAircraftLabels(selectedId) {
+    const size = map.getSize();
+    const fleet = [...droneEntries].map(([id, {marker}]) => ({
+      id, point: map.latLngToContainerPoint(marker.getLatLng()),
+      label: marker.getElement()?.querySelector('.aeris-uav-label'),
+    }));
+    const reserved = fleet.map(({point: {x,y}}) => ({x0:x-15, x1:x+15, y0:y-15, y1:y+15}));
+    fleet.sort((a,b) => Number(b.id === selectedId) - Number(a.id === selectedId));
+    for (const {id, point: {x,y}, label} of fleet) {
+      if (!label) continue;
+      const offsets = [[0,29],[0,-29],[78,0],[-78,0],[62,30],[-62,30]];
+      let position = null;
+      for (const [dx,dy] of offsets) {
+        const box = {x0:x+dx-57, x1:x+dx+57, y0:y+dy-10, y1:y+dy+10};
+        if (box.x0 < 0 || box.y0 < 0 || box.x1 > size.x || box.y1 > size.y) continue;
+        if (reserved.some(r => boxesOverlap(box,r,1))) continue;
+        reserved.push(box);
+        position = [dx,dy];
+        break;
+      }
+      // In a cluster at base, retain the selected label and all physical icons.
+      label.style.visibility = (position || id === selectedId) ? 'visible' : 'hidden';
+      const [dx,dy] = position || offsets[0];
+      label.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+    }
+  }
+  map.on('zoomend moveend', () => positionAircraftLabels(latest?.selectedDroneId));
 
   function focusLatLon(lat, lon, zoom = 15) {
     fitted = false;

@@ -3,14 +3,14 @@
 body { font-size:13px; line-height:1.4 }
 #top-bar { overflow-x:auto; padding:0 16px }
 .brand-sub { max-width:190px }
-.ws-tab,.top-btn,.ctrl-btn,.view-mode-btn,.cam-mode-btn,.ctrl-select { font-size:12px; border-radius:6px; white-space:nowrap }
+.ws-tab,.top-btn,.ctrl-btn,.view-mode-btn,.cam-mode-btn,.ctrl-select { font-size:12px; border-radius:3px; white-space:nowrap }
 #journey { position:fixed; inset:48px 0 auto; min-height:56px; text-align:center; padding:6px; background:#101b29; overflow:auto }
 #steps { color:var(--text-muted); font-size:12px; white-space:nowrap }
 #steps span { padding:0 7px }
 #steps .current { color:var(--accent); font-weight:700 }
 #guide { color:#dbe6ef; margin-top:4px }
 #app-body { top:104px }
-.panel { border:0; border-radius:10px; min-width:0; min-height:0 }
+.panel { border:0; border-radius:3px; min-width:0; min-height:0 }
 .panel-hdr { padding:10px 13px; background:#ffffff03; gap:6px; flex-wrap:wrap }
 .panel-title,.intel-kv span,.cmd-sub,.field-grp label,.tel-lbl { text-transform:none; letter-spacing:normal; font-size:12px }
 .panel-title { color:#edf4fa; font-size:14px; font-weight:600 }
@@ -85,7 +85,7 @@ body { font-size:13px; line-height:1.4 }
 #ws-analytics>.panel { flex:none }
 .research { font-size:12px; line-height:1.5; color:var(--text-secondary); margin:9px 0 }
 #exp-chart { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:8px }
-#exp-chart section { background:#0a1420; border-radius:8px; padding:10px; font-size:12px }
+#exp-chart section { background:#0a1420; border-radius:3px; padding:10px; font-size:12px }
 #exp-chart header { display:flex; justify-content:space-between; font-weight:600; margin-bottom:6px }
 #exp-chart b { color:#65dec4 }
 #exp-chart .loss { color:#ffb37d }
@@ -196,7 +196,7 @@ body.presenting .event-toast { display:none }
 
 .aeris-uav-label {
   position: absolute;
-  top: 42px;
+  top: 50%;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(11, 16, 23, 0.92);
@@ -221,11 +221,11 @@ body.presenting .event-toast { display:none }
 
 /* Zoom-level readability scaling */
 .aeris-zoom-compact .aeris-uav-rotator { width: 26px; height: 26px; }
-.aeris-zoom-compact .aeris-uav-label { font-size: 8px; top: 38px; padding: 1px 3px; }
+.aeris-zoom-compact .aeris-uav-label { font-size: 8px; padding: 1px 3px; }
 .aeris-zoom-compact .aeris-uav-label .ul-st { display: none; }
 .aeris-zoom-compact .aeris-hazard-sym { transform: scale(0.8); }
 .aeris-zoom-detail .aeris-uav-rotator { width: 40px; height: 40px; }
-.aeris-zoom-detail .aeris-uav-label { font-size: 9.5px; top: 45px; }
+.aeris-zoom-detail .aeris-uav-label { font-size: 9.5px; }
 
 /* Human-shaped Survivor Detection Pin */
 .aeris-survivor-wrap {
@@ -300,3 +300,151 @@ body.presenting .event-toast { display:none }
   opacity: 0.94;
   pointer-events: none;
 }
+
+
+/* Compact desktop workspaces. Keep aircraft identity colours independent of severity. */
+:root {
+  --bg-canvas:#0d141c; --bg-surface:#15212e; --bg-card:#111b26;
+  --text-primary:#eff4f9; --text-secondary:#c2ced9; --text-muted:#a4b5c6;
+  --accent:#8dc5ff; --accent-soft:#213d58; --green:#64d1ae;
+  --amber:#f3bb65; --red:#ff827c; --border:#283949;
+}
+body,button,select,input { font-family:var(--sans); font-variant-numeric:tabular-nums }
+button:disabled { opacity:.55; cursor:default }
+button:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+input:invalid { border-color:var(--red)!important }
+#top-bar { padding:0 12px; background:#101a25 }
+.brand-mark,.brand-sub { display:none }
+.brand-name { letter-spacing:1px; font-size:16px; color:var(--text-primary) }
+.ws-nav { padding:0; border:0; gap:0; background:none }
+.ws-tab,.ws-tab.active { padding:0 12px; height:46px; border:0; border-bottom:2px solid transparent; border-radius:0; font-weight:500; font-size:13px }
+.ws-tab.active { color:#d7eaff; background:#192c40; border-color:#79b5f4 }
+.top-right-group { gap:9px }
+.status-pill,.ai-badge,.conn-chip,.dc-status,.inc-prio,.intel-badge,.feed-tag { border-radius:2px; border:0; font-size:11px; letter-spacing:0; text-transform:none }
+.ai-badge { max-width:185px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.tel-lbl,.tel-val { font-size:11px }
+#journey { min-height:54px; padding:6px 0; background:#101a25; border-bottom:1px solid var(--border) }
+#guide { margin-top:3px; font-size:12px }
+.panel,.intro,.panel-hdr { box-shadow:none }
+.panel-hdr { padding:9px 12px; background:transparent; border-bottom:1px solid var(--border) }
+.panel-title { font-size:14px; letter-spacing:0 }
+.btn-primary,.btn-secondary,.ctrl-btn,.ctrl-select,.field-grp select,.field-grp input { border-radius:3px; font-size:12px }
+.btn-primary { background:#3374b5; color:white; font-weight:600 }
+.btn-primary:hover { background:#3e80c3; color:white; filter:none }
+.intro h1 { font-size:18px; letter-spacing:0 }
+.intro { padding:12px 13px 0 }
+.intel-kv { margin-bottom:10px }
+.intel-kv span { color:var(--text-muted) }
+.intel-badge.hist { background:none; color:var(--accent); padding:0; border:0; white-space:normal }
+.map-legend-toggle,.map-fit,.bm-btn,.leg-row,.map-source { font-size:11px }
+.map-legend-body { padding:7px 10px }
+.leg-sec,.sec-lbl,.est-sub,.rec-title,.detail-grid span,.est-grid span,.exp-field label,.data-table th,.cmd-sub { font:600 11px var(--sans); text-transform:none; letter-spacing:0; color:var(--text-secondary) }
+.leg-sec { font-size:12px; color:white }
+.synthetic .map-legend-body>:nth-child(-n+4) { display:none }
+#ws-planning { gap:14px }
+.plan-col-left { width:clamp(450px,36vw,585px) }
+.plan-form-grid { gap:8px 14px }
+.plan-form-grid h3 { grid-column:1/-1; font-size:12px; color:var(--accent); border-top:1px solid var(--border); padding-top:7px }
+.plan-form-grid input,.plan-form-grid select { min-height:30px }
+.plan-form-grid label { margin-bottom:3px }
+#plan-region-summary { color:var(--text-secondary)!important }
+.est-grid,.detail-grid { gap:0 15px }
+.est-grid>div,.detail-grid>div { padding:8px 0; border:0; border-radius:0; border-bottom:1px solid var(--border); background:none }
+.est-grid b,.detail-grid b { display:block; font:600 14px var(--sans); margin-top:3px }
+.est-sub,.sec-lbl { margin:13px 0 5px; font-size:12px }
+.rec-box,.route-box { font-size:13px; padding:10px 12px; border:0; border-left:3px solid var(--accent); background:var(--bg-card); border-radius:0 }
+.rec-title { color:var(--accent) }
+.rec-box p { margin:6px 0 }
+.ops-toolbar { gap:6px; justify-content:space-between }
+.ops-toolbar button,.ops-toolbar select { padding:5px 7px; font-size:11px; font-weight:500 }
+.ops-dock { padding:6px; gap:6px }
+.ops-dock .panel-hdr { padding:7px 10px }
+#right-dock { width:clamp(322px,23vw,400px) }
+#left-dock { width:clamp(234px,17vw,290px) }
+#fleet-list { padding:0; gap:0 }
+.drone-card,.inc-card { border:0; border-left:3px solid transparent; border-radius:0; border-bottom:1px solid var(--border); background:none; padding:7px 9px; margin:0 }
+.drone-card.focused,.inc-card.selected { border-left:3px solid #88bffa; background:#21374b; box-shadow:none }
+.drone-card.offline { opacity:1; background:#30252a; border-left-color:var(--red) }
+.dc-task { display:none }
+.dc-id,.inc-id { font-size:13px }
+.dc-top { margin-bottom:1px }
+.dc-meta,.dc-bat-num,.dc-status,.dc-btn,.inc-sub,.inc-wf,.wf-status,.note-item,.feed-msg,.feed-item,.cmd-rec-rat,.cmd-rec-ev { font-size:11px }
+.dc-actions { margin-top:4px }
+.dc-btn { padding:3px 4px; font-weight:500 }
+.dc-btn.warn,.status-returning { color:var(--amber) }
+.dc-btn.danger,.status-offline { color:var(--red) }
+.status-charging { color:var(--accent) }
+.status-scanning,.status-moving { color:var(--green) }
+.metrics-grid { gap:3px 10px; padding:0 3px }
+.metric-cell { border:0; background:none; padding:1px 0 }
+.metric-lbl { text-transform:none; font-size:10.5px; line-height:1.25 }
+.metric-val { font:600 12px var(--sans) }
+.standby { grid-column:1/-1; padding:5px 0; color:var(--text-secondary); font-size:12px }
+#commander-panel-body { max-height:clamp(160px,24vh,300px)!important; font-size:12px; padding:9px 10px }
+.decision { border-radius:0; border-left-width:2px; padding:6px 9px }
+.decision.proposal { border-color:#adadcf }
+.decision.proposal b { color:#c6c6e1 }
+#activity-feed { padding:5px; gap:3px }
+.feed-item { background:none; border:0; border-left:2px solid #71849a; border-radius:0; padding:4px 7px }
+.feed-meta,.feed-time,.feed-tag,.log-tab-btn { font-size:10.5px }
+#ws-coordination { gap:9px }
+.coord-queue { width:clamp(220px,18vw,295px) }
+.coord-map-panel { width:clamp(365px,34vw,700px) }
+.coord-notice { font-size:12px; font-weight:400; padding:7px 10px; border:0; border-left:2px solid var(--amber); border-radius:0 }
+.detail-grid { grid-template-columns:1fr 1fr }
+.detail-grid b { font-size:13px }
+.wf-controls { flex-wrap:wrap }
+.sec-val,.note-compose input,.wf-controls select { font-size:12px }
+#coord-incident-list { padding:0 }
+#exp-chart { gap:10px 14px }
+#exp-chart section { background:none; padding:9px 0 5px; border-radius:0; border-top:1px solid var(--border) }
+#exp-chart footer { margin:0 74px 0 59px; display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted) }
+#exp-chart section div:nth-of-type(2) em { background:#6db4ef }
+#exp-chart i,#exp-chart em { border-radius:1px }
+#exp-chart header { font-size:12px }
+#exp-chart header b { font-weight:500 }
+#exp-trials-table .data-table { font-size:11px }
+.data-table th,.data-table td { white-space:normal; padding:6px; text-align:right }
+.data-table :is(th,td):first-child { text-align:left }
+.exp-field input { font-size:13px }
+#exhibition-bar { background:#142434; border-radius:3px; border:1px solid #35506b; padding:9px 15px; gap:16px }
+#exhibition-caption { flex:1; font-size:16px; line-height:1.35; font-weight:500 }
+.ex-pill { font:600 13px var(--sans); color:var(--accent) }
+@media(max-width:1450px) {
+  .ws-tab,.ws-tab.active { padding:0 9px; font-size:12px }
+  .top-right-group .tel-item { display:none }
+  .top-right-group .tel-item:has(#mission-timer-display) { display:flex }
+  .ops-toolbar button,.ops-toolbar select { padding:5px 6px }
+  .ops-toolbar { justify-content:flex-start; gap:10px }
+}
+@media(min-width:1600px) {
+  .panel-body,.intel-kv,.factor-list li,.muted-note,.research,.field-grp label,.field-grp input,.field-grp select,.metric-val,.feed-msg,.decision,.ctrl-btn,.ops-toolbar button,.ops-toolbar select { font-size:13px }
+  .metric-lbl,.dc-meta,.dc-btn,.dc-status,.leg-row { font-size:12px }
+  .drone-card { padding:10px 12px }
+}
+
+.plan-form-grid { row-gap:6px }
+#ws-planning .plan-col-left .panel-body { padding:10px 13px }
+.dc-actions { display:grid; grid-template-columns:1fr 1.25fr .8fr }
+.dc-btn { white-space:nowrap; padding:2px 3px }
+.dc-meta { margin:0 }
+#fleet-list .drone-card { padding-block:5px }
+#ws-coordination .detail-grid>div { padding-block:4px }
+#ws-coordination .sec-lbl { margin:6px 0 3px }
+#ws-coordination .detail-section { margin-bottom:6px }
+#coord-detail-body { padding-block:8px }
+#ws-analytics>.panel { flex:none }
+body.presenting #guide { display:none }
+body.presenting #journey { min-height:31px }
+body.presenting #app-body { top:79px }
+
+@media(max-height:810px) {
+  #fleet-list .drone-card { padding:4px 8px; line-height:1.2 }
+  #fleet-list .dc-bat-row { margin:0 }
+  #fleet-list .dc-actions { margin-top:2px }
+  .dc-btn { font-size:10.5px }
+  .dc-top { min-height:16px }
+}
+.aeris-uav-label .ul-id,.aeris-survivor-tag { font-size:10px }
+#exp-trials-table thead { position:sticky; top:0; background:var(--bg-surface) }
+#exp-trials-table td { padding:6px 4px }

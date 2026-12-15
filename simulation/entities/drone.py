@@ -132,5 +132,6 @@ class Drone:
             "distance_travelled": round(self.distance_travelled, 1),
             "energy_consumed": round(self.energy_consumed, 1),
             "scan_progress": round(scan_progress, 2),
+            "scan_sector_id": self.scan_sector_id,
             "failure_reason": self.failure_reason,
         }

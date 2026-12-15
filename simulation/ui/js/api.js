@@ -14,17 +14,26 @@ export function getApiBase() {
 export async function apiFetch(path, options = {}) {
   const base = getApiBase();
   const url = `${base}${path}`;
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    cache: 'no-store',
-    ...options,
-  });
-  const text = await res.text();
-  let json = null;
   try {
-    json = text ? JSON.parse(text) : null;
-  } catch (_) {}
-  return { ok: res.ok, status: res.status, json, text };
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      cache: 'no-store',
+      ...options,
+    });
+    const text = await res.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch (_) {}
+    const ok = res.ok && !json?.error;
+    if (!ok && options.method === 'POST') {
+      window.dispatchEvent(new CustomEvent('command-error', {detail: json?.error || 'Command rejected. Check the inputs.'}));
+    }
+    return { ok, status: res.status, json, text };
+  } catch {
+    if (options.method === 'POST') window.dispatchEvent(new CustomEvent('command-error', {detail:'Server unavailable. Check the connection.'}));
+    return {ok:false, status:0, json:null, text:''};
+  }
 }
 
 export const apiClient = {

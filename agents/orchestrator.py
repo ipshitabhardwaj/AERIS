@@ -488,6 +488,7 @@ def orchestrate(loop: bool = True, interval: float = DEFAULT_INTERVAL, max_steps
         "llm_model": "deterministic",
         "llm_reason": "initial_default",
     }
+    plan_context = None
     last_plan_sent = None
     snapshot_prev = {"hazards": None, "unscanned": None, "survivors": None, "activity": None}
     failure_streak = 0
@@ -532,11 +533,18 @@ def orchestrate(loop: bool = True, interval: float = DEFAULT_INTERVAL, max_steps
 
         global _pending_llm_thread, _pending_llm_result
         from agents import commander
-        crucial_change, snapshot_prev, _inactive_drop = detect_crucial_change(world, snapshot_prev)
         prov_id, prov_model = _resolve_provider()
+        context = (world.get("mission_epoch"), _requested_provider, prov_id, prov_model)
+        if context != plan_context:
+            # A plan from a previous sortie or provider must never be reused.
+            plan_context = context
+            last_plan = {"mode": "idle"}
+            last_plan_sent = None
+            last_llm_ts = 0.0
+            snapshot_prev = dict.fromkeys(snapshot_prev)
+        crucial_change, snapshot_prev, _inactive_drop = detect_crucial_change(world, snapshot_prev)
         now = time.monotonic()
         llm_window_ok = (now - last_llm_ts) >= MIN_LLM_INTERVAL
-        cur_epoch = world.get("mission_epoch", 1)
 
         plan: Optional[Dict[str, Any]] = None
 
@@ -548,10 +556,10 @@ def orchestrate(loop: bool = True, interval: float = DEFAULT_INTERVAL, max_steps
             latency_ms = int((now - res.get("started_at", now)) * 1000)
 
             # Stale-response rejection if mission epoch changed while model was running
-            if res.get("epoch") != cur_epoch:
+            if res.get("context") != context:
                 rejected = int(engine.commander_state.get("stale_responses_rejected", 0)) + 1
                 engine.set_commander_state({"stale_responses_rejected": rejected})
-                engine.record_technical("ai", "stale_reject", f"Rejected stale AI response from epoch {res.get('epoch')} (current {cur_epoch})")
+                engine.record_technical("ai", "stale_reject", "Mission or planner changed during inference")
             else:
                 raw = res.get("raw")
                 parsed = parse_llm_result(raw, world) if raw else None
@@ -606,13 +614,13 @@ def orchestrate(loop: bool = True, interval: float = DEFAULT_INTERVAL, max_steps
             last_llm_ts = now
             prompt_text = build_prompt(world)
 
-            def _worker(p_text=prompt_text, p_id=prov_id, p_m=prov_model, t0=now, ep=cur_epoch):
+            def _worker(p_text=prompt_text, p_id=prov_id, p_m=prov_model, t0=now, ctx=context, snapshot=world):
                 raw_out = None
                 try:
-                    raw_out = invoke_llm(world, anthropic_client, p_text, p_id, p_m)
+                    raw_out = invoke_llm(snapshot, anthropic_client, p_text, p_id, p_m)
                 except Exception as exc:
                     logger.warning("Background AI task error: %s", exc)
-                _pending_llm_result.update({"raw": raw_out, "provider": p_id, "model": p_m, "started_at": t0, "epoch": ep})
+                _pending_llm_result.update({"raw": raw_out, "provider": p_id, "model": p_m, "started_at": t0, "context": ctx})
 
             _pending_llm_thread = threading.Thread(target=_worker, name="aeris-ai-worker", daemon=True)
             _pending_llm_thread.start()
@@ -621,15 +629,17 @@ def orchestrate(loop: bool = True, interval: float = DEFAULT_INTERVAL, max_steps
             if prov_id == "heuristic" or last_plan.get("mode") == "idle":
                 plan = build_heuristic_plan(world)
                 engine.set_ai_status(
-                    provider="heuristic" if prov_id == "heuristic" else prov_id,
+                    provider="heuristic",
                     requested_provider=_requested_provider,
-                    model="deterministic" if prov_id == "heuristic" else prov_model,
+                    model="deterministic",
                     last_decision=plan["strategy"],
                     fallback_active=(_requested_provider not in ("auto", "heuristic") and prov_id == "heuristic"),
                 )
             else:
                 plan = last_plan
 
+        if engine.mission_epoch != context[0] or _requested_provider != context[1]:
+            continue
         if plan != last_plan_sent:
             push_plan(plan)
             last_plan_sent = dict(plan)

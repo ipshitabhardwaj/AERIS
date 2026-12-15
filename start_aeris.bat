@@ -1,10 +1,10 @@
 @echo off
 setlocal
-cd /d "%~dp0.."
+cd /d "%~dp0"
 
 if not exist ".venv\Scripts\python.exe" (
     echo [AERIS] Virtual environment not found at .venv\Scripts\python.exe
-    echo Create it and run: pip install -r requirements.txt
+    echo Create it and run: python -m pip install -r requirements.txt
     pause
     exit /b 1
 )
@@ -15,7 +15,7 @@ if "%OLLAMA_MODEL%"=="" set OLLAMA_MODEL=phi4-mini:latest
 
 echo ============================================================
 echo   AERIS 2.0 - Disaster Intelligence ^& Autonomous Response
-echo   Research ^& Training Prototype (Localhost Only)
+echo   Research ^& Training Prototype (Use on a trusted network)
 echo ============================================================
 echo   UI URL:         http://localhost:8010/ui/simulation.html
 echo   Exhibition URL: http://localhost:8010/ui/simulation.html?exhibition=1

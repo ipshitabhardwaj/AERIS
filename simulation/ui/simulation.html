@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AERIS — Disaster Intelligence &amp; Autonomous Response Platform</title>
+  <link rel="icon" href="./assets/icons/quadcopter.svg" />
+  <title>AERIS — Autonomous Emergency Response Intelligence System</title>
   <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
   <style>
     :root {
@@ -528,16 +529,16 @@
       <div class="brand-mark">AE</div>
       <div class="brand-titles">
         <span class="brand-name">AERIS</span>
-        <span class="brand-sub">Disaster Intelligence &amp; Autonomous Response Platform</span>
+        <span class="brand-sub">Autonomous Emergency Response Intelligence System</span>
       </div>
     </div>
 
     <nav class="ws-nav" aria-label="Workspaces">
-      <button class="ws-tab active" data-ws="intelligence">1. Intelligence</button>
-      <button class="ws-tab" data-ws="planning">2. Planning</button>
-      <button class="ws-tab" data-ws="operations">3. Live Ops</button>
-      <button class="ws-tab" data-ws="coordination">4. Coordination <span id="nav-incident-badge" class="nav-badge">0</span></button>
-      <button class="ws-tab" data-ws="analytics">5. Analytics</button>
+      <button class="ws-tab active" data-ws="intelligence">Intelligence</button>
+      <button class="ws-tab" data-ws="planning">Planning</button>
+      <button class="ws-tab" data-ws="operations">Live operations</button>
+      <button class="ws-tab" data-ws="coordination">Coordination <span id="nav-incident-badge" class="nav-badge">0</span></button>
+      <button class="ws-tab" data-ws="analytics">Analytics</button>
     </nav>
 
     <div class="top-right-group">
@@ -567,27 +568,27 @@
           <p>The Nainital case uses the April 2024 wildfire as context. Fire zones, flights and survivor detections are simulated. The training drill is synthetic.</p></div>
           <div class="panel-body">
             <div class="field-grp" style="margin-bottom:8px;">
-              <label for="sel-intel-scenario">Geographical Case Study / Training Drill</label>
+              <label for="sel-intel-scenario">Scenario</label>
               <select id="sel-intel-scenario"></select>
             </div>
             <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; margin-bottom:8px;">
               <label style="display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--text-secondary); cursor:pointer;">
                 <input id="chk-online-basemap" type="checkbox" /> Use online OpenStreetMap
               </label>
-              <button id="btn-intel-reset-box" class="ctrl-btn">Reset Box</button>
+              <button id="btn-intel-reset-box" class="ctrl-btn">Reset area</button>
             </div>
             <button id="btn-intel-proceed" class="btn-primary" style="width:100%;">Plan this search →</button>
           </div>
         </div>
         <div class="panel" style="flex:1;">
-          <div class="panel-hdr"><span class="panel-title">Case Study Context &amp; Provenance</span></div>
-          <div id="intel-details" class="panel-body">Loading geospatial metadata...</div>
+          <div class="panel-hdr"><span class="panel-title">Scenario notes and sources</span></div>
+          <div id="intel-details" class="panel-body">Loading scenario…</div>
         </div>
       </aside>
       <div class="panel intel-map-card">
         <div class="panel-hdr">
           <span class="panel-title">Search area</span>
-          <span style="font-size:10px; color:var(--text-muted);">Cyan box · SRTM/OSM real geography · dashed circles mark simulated fire risk</span>
+          <span style="font-size:10px; color:var(--text-muted);">Cyan boundary · dashed circles show simulated fire risk</span>
         </div>
         <div id="map-intel"></div>
       </div>
@@ -597,52 +598,38 @@
     <section id="ws-planning" class="workspace-view">
       <div class="plan-col-left">
         <div class="panel">
-          <div class="panel-hdr"><span class="panel-title">Pre-Deployment Mission Configuration</span></div>
+          <div class="panel-hdr"><span class="panel-title">Mission settings</span></div>
           <div class="panel-body">
             <div class="muted-note" id="plan-region-summary" style="margin-bottom:10px; color:var(--accent);"></div>
             <div class="plan-form-grid">
+              <h3>Fleet and limits</h3>
               <div class="field-grp">
-                <label for="plan-drones">Fleet Size (UAVs)</label>
+                <label for="plan-drones">Aircraft</label>
                 <input id="plan-drones" type="number" min="1" max="8" value="5" />
               </div>
               <div class="field-grp">
-                <label for="plan-survivors">Simulated Survivors</label>
+                <label for="plan-survivors">Simulated survivors</label>
                 <input id="plan-survivors" type="number" min="2" max="15" value="6" />
               </div>
               <div class="field-grp">
-                <label for="plan-battery">Initial Battery (%)</label>
+                <label for="plan-battery">Starting battery (%)</label>
                 <input id="plan-battery" type="number" min="35" max="100" value="100" />
               </div>
               <div class="field-grp">
-                <label for="plan-timelimit">Time Limit (s, 0=none)</label>
+                <label for="plan-timelimit">Time limit (s, 0 for none)</label>
                 <input id="plan-timelimit" type="number" min="0" max="600" value="0" />
               </div>
+              <h3>Conditions</h3>
               <div class="field-grp">
-                <label for="plan-wind-speed">Wind Speed (km/h)</label>
+                <label for="plan-wind-speed">Wind speed (km/h)</label>
                 <input id="plan-wind-speed" type="number" min="5" max="75" value="32" />
               </div>
               <div class="field-grp">
-                <label for="plan-wind-angle">Wind Bearing (deg)</label>
+                <label for="plan-wind-angle">Wind bearing (°)</label>
                 <input id="plan-wind-angle" type="number" min="0" max="359" value="45" />
               </div>
               <div class="field-grp">
-                <label for="plan-strategy">Coordination Strategy</label>
-                <select id="plan-strategy">
-                  <option value="adaptive">Adaptive Autonomous Swarm</option>
-                  <option value="fixed">Fixed Sector Allocation (Baseline)</option>
-                </select>
-              </div>
-              <div class="field-grp">
-                <label for="plan-goal">Mission Objective</label>
-                <select id="plan-goal">
-                  <option value="scanAll">Maximize Search Coverage (100%)</option>
-                  <option value="findAll">Locate All Potential Survivors</option>
-                  <option value="riskPriority">Prioritize High-Risk Areas</option>
-                  <option value="timeBudget">Time-Bounded Search</option>
-                </select>
-              </div>
-              <div class="field-grp">
-                <label for="plan-hazard">Hazard Intensity</label>
+                <label for="plan-hazard">Hazard intensity</label>
                 <select id="plan-hazard">
                   <option value="low">Low</option>
                   <option value="medium" selected>Medium</option>
@@ -650,22 +637,39 @@
                 </select>
               </div>
               <div class="field-grp">
-                <label for="plan-seed">Deterministic Seed (opt)</label>
+                <label for="plan-seed">Seed (optional)</label>
                 <input id="plan-seed" type="number" placeholder="e.g. 2024" />
               </div>
+              <h3>Search plan</h3>
+              <div class="field-grp">
+                <label for="plan-strategy">Allocation</label>
+                <select id="plan-strategy">
+                  <option value="adaptive">Adaptive</option>
+                  <option value="fixed">Fixed sectors</option>
+                </select>
+              </div>
+              <div class="field-grp">
+                <label for="plan-goal">Objective</label>
+                <select id="plan-goal">
+                  <option value="scanAll">Scan all sectors</option>
+                  <option value="findAll">Find all survivors</option>
+                  <option value="riskPriority">Risk priority</option>
+                  <option value="timeBudget">Timed search</option>
+                </select>
+              </div>
               <div class="field-grp" style="grid-column: span 2;">
-                <label>AI Planning Provider</label>
+                <label>Planning provider</label>
                 <select class="ai-provider-select">
-                  <option value="auto">Auto (Gemini / Ollama phi4-mini / Heuristic)</option>
-                  <option value="ollama">Ollama Local (phi4-mini:latest)</option>
+                  <option value="auto">Automatic</option>
+                  <option value="ollama">Ollama (local)</option>
                   <option value="gemini">Gemini Cloud</option>
-                  <option value="heuristic">Deterministic Heuristic Only</option>
+                  <option value="heuristic">Deterministic rules</option>
                 </select>
               </div>
             </div>
             <div style="display:flex; gap:8px; margin-top:12px;">
-              <button id="btn-plan-preplan" class="btn-secondary">Recalculate Feasibility</button>
-              <button id="btn-plan-launch" class="btn-primary" style="flex:1;">Launch Mission</button>
+              <button id="btn-plan-preplan" class="btn-secondary">Recalculate</button>
+              <button id="btn-plan-launch" class="btn-primary" style="flex:1;">Deploy fleet</button>
               <button id="btn-plan-exhibition" class="btn-secondary">Exhibition</button>
             </div>
             <div id="gemini-status-note" class="muted-note" style="margin-top:6px;"></div>
@@ -675,14 +679,14 @@
 
       <div class="plan-col-right">
         <div class="panel">
-          <div class="panel-hdr"><span class="panel-title">Deterministic Pre-Deployment Feasibility &amp; Estimates</span></div>
+          <div class="panel-hdr"><span class="panel-title">Estimated workload and battery reserve</span></div>
           <div id="plan-estimates-box" class="panel-body">Calculating estimates...</div>
         </div>
         <div class="panel">
-          <div class="panel-hdr"><span class="panel-title">AI Mission Commander — Initial Deployment Plan</span></div>
+          <div class="panel-hdr"><span class="panel-title">Deployment brief</span></div>
           <div class="panel-body">
             <div id="plan-commander-rec" class="rec-box">Generating recommendation...</div>
-            <div class="muted-note" style="margin-top:8px;">Research &amp; planning prototype only. Terrain and survivor placements inside the mission box are synthetic simulation overlays; distances (<code>u</code> on the 200×200 grid) and durations reflect accelerated simulation time, not physical aircraft endurance.</div>
+            <div class="muted-note" style="margin-top:8px;">Research simulation. Distances use a 200 × 200 grid (u). Times are simulated. Terrain on the GIS map is geographic context for Nainital. The 3D scene and thermal contacts are synthetic.</div>
           </div>
         </div>
       </div>
@@ -694,9 +698,9 @@
         <div class="ops-btn-group">
           <button id="toggle-left-dock" class="ctrl-btn">⇄ Fleet</button>
           <span style="font-size:10px; color:var(--text-muted); margin:0 4px;">View:</span>
-          <button class="view-mode-btn" data-view="split">Split (GIS + 3D)</button>
+          <button class="view-mode-btn" data-view="split">Split</button>
           <button class="view-mode-btn active" data-view="map">GIS Map</button>
-          <button class="view-mode-btn" data-view="sim3d">3D Digital Twin</button>
+          <button class="view-mode-btn" data-view="sim3d">3D view</button>
         </div>
 
         <div class="ops-btn-group">
@@ -725,7 +729,7 @@
             <option value="2">2.0x</option>
             <option value="3">3.0x</option>
           </select>
-          <button id="btn-coverage-overlay" class="ctrl-btn active">Grid</button>
+          <button id="btn-coverage-overlay" class="ctrl-btn active">3D grid</button>
           <button id="btn-pause" class="ctrl-btn">⏸ Pause</button>
           <button id="toggle-right-dock" class="ctrl-btn">⇄ Ops</button>
         </div>
@@ -734,16 +738,16 @@
       <div class="ops-body">
         <aside id="left-dock" class="ops-dock">
           <section id="fleet-panel" class="panel">
-            <div class="panel-hdr"><span class="panel-title">Fleet Management</span><span style="font-size:9px;color:var(--text-muted);">Click to focus</span></div>
+            <div class="panel-hdr"><span class="panel-title">Aircraft</span><span style="font-size:9px;color:var(--text-muted);">Select to track</span></div>
             <div id="fleet-list"></div>
           </section>
           <section class="panel">
-            <div class="panel-hdr"><span class="panel-title">Scenario Injections</span></div>
+            <div class="panel-hdr"><span class="panel-title">Simulate an event</span></div>
             <div class="panel-body" style="display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:7px;">
               <button id="scn-fire" class="ctrl-btn" style="color:var(--red);">+ Fire Hazard</button>
               <button id="scn-wind" class="ctrl-btn" style="color:var(--amber);">+ Wind Gust</button>
               <button id="scn-lowbat" class="ctrl-btn" style="color:var(--amber);">Low Battery</button>
-              <button id="scn-fail" class="ctrl-btn" style="color:var(--red);">Sim Failure</button>
+              <button id="scn-fail" class="ctrl-btn" style="color:var(--red);">Aircraft failure</button>
               <button id="btn-reset" class="ctrl-btn" style="grid-column:span 2;">Reset Mission</button>
             </div>
           </section>
@@ -781,14 +785,14 @@
             <div id="commander-panel-body" class="panel-body" style="max-height:215px;"></div>
           </section>
           <section class="panel">
-            <div class="panel-hdr"><span class="panel-title">Live Mission Metrics</span></div>
+            <div class="panel-hdr"><span class="panel-title">Mission status</span></div>
             <div class="panel-body" style="padding:7px;">
               <div id="metrics-grid" class="metrics-grid"></div>
             </div>
           </section>
           <section id="timeline-panel" class="panel">
             <div class="panel-hdr">
-              <span class="panel-title">Activity Timeline</span>
+              <span class="panel-title">Activity</span>
               <div class="log-tabs">
                 <button class="log-tab-btn active" data-tab="timeline">Timeline</button>
                 <button class="log-tab-btn" data-tab="technical">MCP / AI</button>
@@ -803,24 +807,24 @@
     <!-- 4. RESPONSE COORDINATION -->
     <section id="ws-coordination" class="workspace-view">
       <div class="panel coord-queue">
-        <div class="panel-hdr"><span class="panel-title">Confirmed Thermal Detections</span></div>
+        <div class="panel-hdr"><span class="panel-title">Simulated contacts</span></div>
         <div id="coord-incident-list" class="panel-body" style="flex:1;"></div>
       </div>
 
       <div class="panel coord-detail">
         <div class="panel-hdr">
-          <span class="panel-title">Incident Workflow &amp; Ground Access Inspection</span>
+          <span class="panel-title">Incident review</span>
           <div style="display:flex; gap:4px;">
             <button class="ctrl-btn" data-export="json">JSON</button>
             <button class="ctrl-btn" data-export="csv">CSV</button>
-            <button class="ctrl-btn" data-export="html">Report</button>
+            <button class="ctrl-btn" data-export="html">Print mission</button>
           </div>
         </div>
         <div id="coord-detail-body" class="panel-body" style="flex:1;"></div>
       </div>
 
       <div class="panel coord-map-panel">
-        <div class="panel-hdr"><span class="panel-title">Incident &amp; Schematic Ground Corridor Map</span></div>
+        <div class="panel-hdr"><span class="panel-title">Schematic ground access</span></div>
         <div id="map-coord"></div>
       </div>
     </section>
@@ -832,40 +836,40 @@
           <div class="panel-hdr"><span class="panel-title">Fixed vs adaptive search</span></div>
           <div class="panel-body">
             <div class="exp-controls">
-              <div class="exp-field"><label>Trials</label><input id="exp-trials" type="number" min="1" max="20" value="3" /></div>
+              <div class="exp-field"><label>Trials</label><input id="exp-trials" type="number" min="1" max="25" value="3" /></div>
               <div class="exp-field"><label>Base Seed</label><input id="exp-seed" type="number" value="2024" /></div>
               <div class="exp-field"><label>UAVs</label><input id="exp-drones" type="number" min="2" max="8" value="5" /></div>
-              <div class="exp-field"><label>Fail @ (s)</label><input id="exp-fail-sec" type="number" min="0" max="200" value="35" /></div>
-              <button id="btn-run-experiment" class="btn-primary">Run Paired Experiment</button>
+              <div class="exp-field"><label>Failure (s, 0 off)</label><input id="exp-fail-sec" type="number" min="0" max="200" value="35" /></div>
+              <button id="btn-run-experiment" class="btn-primary">Run paired trials</button>
             </div>
-            <div id="exp-status-text" class="muted-note" style="margin-bottom:8px; color:var(--accent);"></div>
+            <div role="status" id="exp-status-text" class="muted-note" style="margin-bottom:8px; color:var(--accent);"></div>
             <p class="research">Fixed allocation keeps each aircraft’s sectors reserved. Adaptive coordination can give unfinished work to another aircraft. Both use deterministic rules and the same seeds. These trials do not test LLM planning.</p>
             <div id="exp-chart"></div>
-            <p class="research">Gains are relative to fixed allocation. Lower time and energy are better. Energy sums battery percentage points (pp) consumed across the fleet per trial (including recharge cycles) and can exceed 100. Simulation units (<code>u</code>) and accelerated durations do not represent real-world physical flight range. Detection times exclude trials with no contact.</p>
+            <p class="research">Changes compare adaptive with fixed allocation. Each chart starts at zero. Time uses simulation seconds and distance uses grid units (u). Battery use sums percentage points (pp) drained across aircraft and recharge cycles, so totals can exceed 100. Detection times exclude runs without a contact.</p>
             <div id="exp-aggregate-table"></div>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-hdr">
-            <span class="panel-title">Per-Trial Results &amp; Exportable Mission Reports</span>
+            <span class="panel-title">Trial results</span>
             <div style="display:flex; gap:4px;">
-              <button class="ctrl-btn" data-export="json">Export JSON</button>
-              <button class="ctrl-btn" data-export="csv">Export CSV</button>
-              <button class="ctrl-btn" data-export="html">Printable Report</button>
+              <button class="ctrl-btn" data-export="json">Mission JSON</button>
+              <button class="ctrl-btn" data-export="csv">Mission CSV</button>
+              <button class="ctrl-btn" data-export="html">Print mission</button>
             </div>
           </div>
           <div class="panel-body">
             <div id="exp-trials-table" style="margin-bottom:10px; max-height:220px; overflow-y:auto;"></div>
-            <div class="est-sub">Experimental Scope &amp; Limitations</div>
+            <div class="est-sub">Experiment notes</div>
             <ul id="exp-limitations" class="factor-list"></ul>
           </div>
         </div>
       </div>
 
-      <div class="panel" style="flex:1; min-height:230px;">
+      <div class="panel" style="flex:none;">
         <div class="panel-hdr">
-          <span class="panel-title">Recorded Mission Replay &amp; Searchable Timeline</span>
+          <span class="panel-title">Mission replay</span>
           <div style="display:flex; gap:6px; align-items:center;">
             <input id="inp-replay-search" type="text" placeholder="Filter timeline events..." style="background:var(--bg-card); border:1px solid var(--border); color:var(--text-primary); padding:3px 7px; border-radius:4px; font-size:10.5px;" />
             <button id="btn-refresh-replay" class="ctrl-btn">Refresh Replay</button>
@@ -885,8 +889,8 @@
 
   <!-- FLOATING OVERLAYS -->
   <div id="drone-labels-layer"></div>
-  <div id="exhibition-bar">
-    <span class="ex-pill">EXHIBITION MODE</span>
+  <div id="exhibition-bar" aria-live="polite">
+    <span class="ex-pill">Exhibition</span>
     <span id="exhibition-caption">Preparing automated demonstration...</span>
     <button id="btn-exit-exhibition" class="ctrl-btn">Exit [E]</button>
   </div>
@@ -926,10 +930,10 @@
       </select>
     </div>
     <div class="set-row"><label>API Base URL</label><input id="set-api-base" type="text" /></div>
-    <div class="set-row"><label>Drain / unit</label><input id="set-drain" type="number" step="0.01" /></div>
-    <div class="set-row"><label>Scan Cost (%)</label><input id="set-scan-cost" type="number" step="0.1" /></div>
-    <div class="set-row"><label>Safety Reserve (%)</label><input id="set-safety" type="number" step="0.5" /></div>
-    <div class="set-row"><label>Cruise Speed</label><input id="set-speed" type="number" step="1" /></div>
+    <div class="set-row"><label>Battery drain (pp/u)</label><input id="set-drain" required min="0.01" max="1" type="number" step="0.01" /></div>
+    <div class="set-row"><label>Scan cost (pp)</label><input id="set-scan-cost" required min="0.05" max="10" type="number" step="0.05" /></div>
+    <div class="set-row"><label>Safety Reserve (%)</label><input id="set-safety" required min="2" max="40" type="number" step="0.5" /></div>
+    <div class="set-row"><label>Cruise speed (u/s)</label><input id="set-speed" required min="4" max="35" type="number" step="1" /></div>
     <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
       <button id="btn-settings-save" class="btn-primary" style="padding:5px 10px;">Apply</button>
       <span id="settings-save-msg" style="font-size:10px; color:var(--green);"></span>

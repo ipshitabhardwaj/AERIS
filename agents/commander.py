@@ -48,7 +48,7 @@ def compute_preplan_estimates(params: Dict[str, Any]) -> Dict[str, Any]:
     if battery < 50.0:
         constraints.append(f"Low starting battery ({battery:.0f}%) leaves only {usable_bat_per_sortie:.0f}% usable energy before {settings.safety_margin:.0f}% RTB reserve.")
     if drones <= 2:
-        constraints.append(f"Small fleet ({drones} aircraft) increases single-point failure risk and doubles sector sweep time (~{est_duration_sec}s).")
+        constraints.append(f"Small fleet ({drones} aircraft) reduces redundancy and extends the estimated sweep (~{est_duration_sec}s).")
     if time_limit > 0 and est_duration_sec > time_limit:
         constraints.append(f"Estimated full-coverage duration (~{est_duration_sec}s) exceeds configured time budget ({time_limit}s).")
     if wind_speed >= 45.0:
@@ -87,15 +87,22 @@ def recommend_initial_deployment(params: Dict[str, Any]) -> Dict[str, Any]:
 
     priority_sectors = []
     for z in sc.get("synthetic_fire_profile") or []:
+        if not (bbox["south"] <= z["lat"] <= bbox["north"] and bbox["west"] <= z["lon"] <= bbox["east"]):
+            continue
         sx, sz = geospatial.latlon_to_sim(z["lat"], z["lon"], bbox, settings.grid_size)
         sid = engine._get_sector_at(sx, sz)
         if sid not in priority_sectors:
             priority_sectors.append(sid)
 
+    if params.get("strategy_mode") == "fixed":
+        approach = "Each aircraft keeps its assigned share of the grid, even after a failure."
+    else:
+        approach = "The fleet can take over unfinished sectors after an aircraft fails."
+        if priority_sectors:
+            approach += f" Simulated fire risk zones include {', '.join(priority_sectors[:3])}."
     strategy_text = (
-        f"Deploy {est['fleet_size']} UAVs across {est['area_km2']} km²; "
-        + (f"prioritize documented high-risk pine slopes ({', '.join(priority_sectors[:3])}) first" if priority_sectors else "execute balanced radial sweep")
-        + f" with {settings.safety_margin:.0f}% RTB reserve."
+        f"Deploy {est['fleet_size']} aircraft across {est['area_km2']} km². "
+        f"Keep {settings.safety_margin:.0f}% battery in reserve for return to base. {approach}"
     )
 
     return {
